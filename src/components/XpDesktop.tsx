@@ -20,12 +20,13 @@ let wSeq = 0;
 const APP_META: Record<AppId, { title: string; w: number; h: number }> = {
   browser: { title: 'Internet Explorer', w: 460, h: 340 },
   player: { title: 'Reproductor de Windows Media', w: 340, h: 240 },
-  documents: { title: 'Mis documentos', w: 520, h: 380 }, // Un poco más grande para la nueva interfaz
+  documents: { title: 'Mis documentos', w: 520, h: 380 },
 };
 
 export default function XpDesktop() {
   const [windows, setWindows] = useState<WinState[]>([]);
   const [startOpen, setStartOpen] = useState(false);
+  const [shuttingDown, setShuttingDown] = useState(false); // NUEVO: Estado de apagado
   const dragRef = useRef<{ id: string; offX: number; offY: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -130,6 +131,32 @@ export default function XpDesktop() {
 
   const onPointerUp = () => { dragRef.current = null; };
 
+  // NUEVO: Función para apagar el sistema
+  const handleShutdown = () => {
+    setWindows([]);
+    setStartOpen(false);
+    setShuttingDown(true);
+  };
+
+  // NUEVO: Pantalla de apagado
+  if (shuttingDown) {
+    return (
+      <div className="w-full h-[520px] flex flex-col items-center justify-center bg-[#5A7EDC] text-white font-sans select-none">
+        <div className="flex items-center gap-4 mb-8">
+          <span className="text-4xl">🪟</span>
+          <h2 className="text-3xl font-bold tracking-wide drop-shadow-md">Windows se está cerrando...</h2>
+        </div>
+        <p className="text-sm opacity-90 mb-12">Guardando la configuración del sistema.</p>
+        <button
+          onClick={() => setShuttingDown(false)}
+          className="px-8 py-2 bg-[#ECE9D8] text-black font-bold text-sm rounded shadow-[2px_2px_0_#0A246A] border border-white active:border-[#0A246A] active:bg-[#D4D0C8]"
+        >
+          Reiniciar Sistema
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={containerRef}
@@ -161,7 +188,7 @@ export default function XpDesktop() {
           <XpWindow
             key={win.id}
             win={win}
-            openApp={openApp} // Pasamos openApp a la ventana
+            openApp={openApp}
             onTitleDown={onTitleDown}
             onClose={() => { playXpClick(); closeWin(win.id); }}
             onMin={() => { playXpClick(); toggleMin(win.id); }}
@@ -173,6 +200,7 @@ export default function XpDesktop() {
         <XpStartMenu 
           onOpen={(app) => { playXpClick(); openApp(app); }} 
           onClose={() => setStartOpen(false)} 
+          onShutdown={() => { playXpClick(); handleShutdown(); }} // NUEVO PROP
         />
       )}
 
@@ -208,13 +236,13 @@ function DesktopIcon({ emoji, label, onOpen }: { emoji: string; label: string; o
 
 function XpWindow({
   win,
-  openApp, // Recibimos openApp
+  openApp,
   onTitleDown,
   onClose,
   onMin,
 }: {
   win: WinState;
-  openApp: (appId: AppId) => void; // Tipado
+  openApp: (appId: AppId) => void;
   onTitleDown: (e: React.PointerEvent, w: WinState) => void;
   onClose: () => void;
   onMin: () => void;
@@ -253,7 +281,7 @@ function XpWindow({
       <div className="flex-1 overflow-hidden">
         {win.appId === 'browser' && <Browser />}
         {win.appId === 'player' && <MediaPlayer />}
-        {win.appId === 'documents' && <Documents openApp={openApp} />} {/* Pasamos openApp */}
+        {win.appId === 'documents' && <Documents openApp={openApp} />}
       </div>
     </div>
   );
@@ -595,13 +623,12 @@ function formatTime(p: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-// ---------- EXPLORADOR DE DOCUMENTOS MEJORADO ----------
+// ---------- EXPLORADOR DE DOCUMENTOS ----------
 
 function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
   const [view, setView] = useState<'home' | 'mi-pc' | 'favoritos' | 'procesos' | 'trabajo'>('home');
   const [previewFile, setPreviewFile] = useState<string | null>(null);
 
-  // --- ESTADOS DE LOS PROCESOS (Mini Monitor) ---
   interface Process {
     pid: number; name: string; state: 'Ejecutando' | 'Listo' | 'Bloqueado' | 'Terminado'; priority: number;
   }
@@ -611,7 +638,6 @@ function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
     { pid: 3072, name: 'Antivirus.exe', state: 'Bloqueado', priority: 3 },
   ]);
 
-  // Simulador de Cambio de Contexto (Round Robin)
   useEffect(() => {
     if (view !== 'procesos') return;
     const interval = setInterval(() => {
@@ -665,16 +691,15 @@ function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
       return;
     }
     if (file.type === 'audio') {
-      openApp('player'); // ¡Abre el reproductor de música!
+      openApp('player');
       return;
     }
-    setPreviewFile(file.type); // Muestra previsualización
+    setPreviewFile(file.type);
   };
 
   return (
     <div className="flex h-full bg-white text-black" style={{ fontFamily: 'Tahoma, "Segoe UI", sans-serif' }}>
       
-      {/* SIDEBAR IZQUIERDO (Tareas) */}
       <div className="w-[140px] p-2 bg-gradient-to-b from-[#7BA4E0] to-[#5A8ED6] text-white flex flex-col text-[11px]">
         <div className="font-bold mb-3 px-1 text-[12px]">Tareas</div>
         
@@ -696,15 +721,12 @@ function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
         </div>
       </div>
 
-      {/* CONTENIDO PRINCIPAL */}
       <div className="flex-1 flex flex-col bg-white overflow-hidden">
         
-        {/* Barra superior de ruta */}
         <div className="bg-[#ECE9D8] border-b border-gray-400 px-2 py-1 flex items-center gap-2 text-[11px]">
           <span className="font-bold text-[#003399]">📍 {view === 'home' ? 'Mis documentos' : view === 'trabajo' ? 'Trabajo' : view === 'mi-pc' ? 'Mi PC' : view === 'procesos' ? 'Administrador de Tareas' : 'Favoritos'}</span>
         </div>
 
-        {/* VISTA: PROCESOS */}
         {view === 'procesos' && (
           <div className="p-2 flex-1 flex flex-col bg-[#F0F0F0]">
             <div className="text-[11px] font-bold text-blue-900 mb-2 border-b border-gray-400 pb-1">Administrador de Tareas (Simulación Round Robin)</div>
@@ -740,7 +762,6 @@ function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
           </div>
         )}
 
-        {/* VISTA: PREVISUALIZACIÓN DE ARCHIVO (Word, Excel, Imagen) */}
         {previewFile && (
           <div className="flex-1 flex flex-col bg-[#808080] p-3">
             <div className="bg-white flex-1 shadow-lg flex flex-col items-center justify-center overflow-hidden relative">
@@ -784,7 +805,6 @@ function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
           </div>
         )}
 
-        {/* VISTA: LISTA DE ARCHIVOS (Normal) */}
         {!previewFile && view !== 'procesos' && (
           <div className="flex-1 p-3 overflow-y-auto">
             <div className="grid grid-cols-2 gap-4">
@@ -815,7 +835,7 @@ function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
 
 // ---------- Start Menu ----------
 
-function XpStartMenu({ onOpen, onClose }: { onOpen: (a: AppId) => void; onClose: () => void }) {
+function XpStartMenu({ onOpen, onClose, onShutdown }: { onOpen: (a: AppId) => void; onClose: () => void; onShutdown: () => void }) {
   const item = 'flex items-center gap-2 px-3 py-1.5 text-[12px] text-black hover:bg-[#3D6FE0] hover:text-white cursor-pointer w-full';
   return (
     <div
@@ -839,7 +859,8 @@ function XpStartMenu({ onOpen, onClose }: { onOpen: (a: AppId) => void; onClose:
         <button className={item}><span>⚙️</span> Panel de control</button>
         <button className={item}><span>🔎</span> Buscar</button>
         <div className="border-t border-gray-400 my-1" />
-        <button className={item}><span>⏻</span> Apagar equipo</button>
+        {/* BOTÓN DE APAGADO FUNCIONAL */}
+        <button className={item} onClick={onShutdown}><span>⏻</span> Apagar equipo</button>
       </div>
     </div>
   );
