@@ -593,7 +593,7 @@ function Explorer() {
     { title: 'Auto Rojo', artist: 'Vilma Palma e Vampiros', file: '/xp-musica1.mpeg', duration: 225 },
     { title: 'Avispas', artist: 'Juan Luis Guerra', file: '/xp-musica2.mpeg', duration: 250 },
     { title: 'Amor Mio', artist: 'Diego Barrera Requintista, Los Miranda', file: '/xp-musica3.mpeg', duration: 200 },
-    { title: 'Música Windows 4', artist: 'Artista 4', file: '/xp-musica4.mpeg', duration: 210 },
+    { title: 'Obsessica', artist: 'Malcolm Todd', file: '/xp-musica4.mpeg', duration: 210 },
   ];
 
   useEffect(() => {
