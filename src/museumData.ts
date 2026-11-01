@@ -57,7 +57,7 @@ export const rooms: Room[] = [
   {
     id: 'gui',
     num: 'SALA 02 / 08',
-    era: '1980 – 1995',
+    era: '1980 – 1984',
     icon: '💻',
     title: 'Nacen las GUI',
     subtitle: 'La revolución de las ventanas',
