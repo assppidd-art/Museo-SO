@@ -1,5 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
-import { Plus, Trash2, ArrowLeft, RefreshCw, CloudOff, X } from 'lucide-react';
+import { Plus, Trash2, ArrowLeft, RefreshCw, CloudOff, X, Phone, Mail, Compass, Map as MapIcon, Calendar as CalendarIcon, Camera, Settings, ShoppingBag, Search, Wifi, Bluetooth, Sun, Zap, PhoneCall, PhoneOff } from 'lucide-react';
 
 type Screen = 'lock' | 'home' | 'calculator' | 'music' | 'notes' | 'clock' | 'maps' | 'photos' | 'settings' | 'weather' | 'phone' | 'mail' | 'safari' | 'calendar' | 'camera' | 'appstore';
 
@@ -59,15 +59,15 @@ export default function IPhoneSim() {
         {screen === 'weather' && <WeatherApp />}
         {screen === 'photos' && <PhotosApp />}
         
-        {/* Placeholders restantes */}
-        {screen === 'maps' && <PlaceholderApp emoji="🗺️" title="Mapas" onHome={goHome} />}
-        {screen === 'settings' && <PlaceholderApp emoji="⚙️" title="Ajustes" onHome={goHome} />}
-        {screen === 'phone' && <PlaceholderApp emoji="📞" title="Teléfono" onHome={goHome} />}
-        {screen === 'mail' && <PlaceholderApp emoji="✉️" title="Correo" onHome={goHome} />}
-        {screen === 'safari' && <PlaceholderApp emoji="🧭" title="Safari" onHome={goHome} />}
-        {screen === 'calendar' && <PlaceholderApp emoji="📅" title="Calendario" onHome={goHome} />}
-        {screen === 'camera' && <PlaceholderApp emoji="📸" title="Cámara" onHome={goHome} />}
-        {screen === 'appstore' && <PlaceholderApp emoji="🛍️" title="App Store" onHome={goHome} />}
+        {/* NUEVAS APPS FUNCIONALES */}
+        {screen === 'phone' && <PhoneApp />}
+        {screen === 'mail' && <MailApp />}
+        {screen === 'safari' && <SafariApp />}
+        {screen === 'maps' && <MapsApp />}
+        {screen === 'calendar' && <CalendarApp />}
+        {screen === 'camera' && <CameraApp />}
+        {screen === 'settings' && <SettingsApp />}
+        {screen === 'appstore' && <AppStoreApp />}
       </PhoneFrame>
       <p className="text-[11px] text-slate-400">
         Arrastra para desbloquear · mantén y arrastra un icono para reordenar
@@ -312,7 +312,68 @@ function CustomIcon({ id }: { id: Screen }) {
   return null;
 }
 
-// ---------- APP DE NOTAS (CON PERSISTENCIA LOCALSTORAGE) ----------
+// ---------- APP DEL CLIMA (VENEZUELA - CARACAS) ----------
+function WeatherApp() {
+  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
+
+  const fetchWeather = () => {
+    setStatus('loading');
+    setTimeout(() => {
+      if (Math.random() > 0.2) setStatus('success');
+      else setStatus('error');
+    }, 1500);
+  };
+
+  useEffect(() => {
+    fetchWeather();
+  }, []);
+
+  return (
+    <div className="absolute inset-0 flex flex-col items-center pt-[50px] px-5 pb-[50px]" style={{ background: 'linear-gradient(to bottom, #4facfe 0%, #00f2fe 100%)' }}>
+      <div className="text-white text-[18px] font-semibold mb-1">Caracas, Venezuela</div>
+      <div className="text-white/80 text-[12px] mb-8">Actualizado hace un momento</div>
+
+      {status === 'loading' && (
+        <div className="flex flex-col items-center justify-center mt-10">
+          <RefreshCw size={40} className="text-white animate-spin mb-4" />
+          <div className="text-white text-[14px]">Buscando el clima...</div>
+        </div>
+      )}
+
+      {status === 'error' && (
+        <div className="flex flex-col items-center justify-center mt-10 bg-red-500/20 p-4 rounded-xl border border-red-500/30">
+          <CloudOff size={40} className="text-white mb-3" />
+          <div className="text-white text-[14px] font-bold mb-1">Error de conexión</div>
+          <div className="text-white/80 text-[11px] text-center mb-3">No se pudo conectar al satélite meteorológico.</div>
+          <button onClick={fetchWeather} className="bg-white text-blue-600 px-4 py-1.5 rounded-full text-[12px] font-bold active:scale-95 transition">
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {status === 'success' && (
+        <div className="flex flex-col items-center w-full">
+          <div className="text-white text-[70px] font-light leading-none mb-2">28°</div>
+          <div className="text-white text-[18px] font-medium mb-8">Parcialmente nublado</div>
+          
+          <div className="w-full bg-white/20 rounded-xl p-3 flex justify-between text-white border border-white/20">
+            <div className="flex flex-col items-center"><span className="text-[10px]">Lun</span><span className="text-[14px]">29°</span></div>
+            <div className="flex flex-col items-center"><span className="text-[10px]">Mar</span><span className="text-[14px]">30°</span></div>
+            <div className="flex flex-col items-center"><span className="text-[10px]">Mié</span><span className="text-[14px]">28°</span></div>
+            <div className="flex flex-col items-center"><span className="text-[10px]">Jue</span><span className="text-[14px]">27°</span></div>
+            <div className="flex flex-col items-center"><span className="text-[10px]">Vie</span><span className="text-[14px]">31°</span></div>
+          </div>
+          
+          <button onClick={fetchWeather} className="mt-8 flex items-center gap-2 text-white/80 text-[12px]">
+            <RefreshCw size={12} /> Actualizar
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- APP DE NOTAS (CON PERSISTENCIA) ----------
 interface Note {
   id: string;
   text: string;
@@ -326,7 +387,6 @@ function NotesApp() {
   });
   const [activeId, setActiveId] = useState<string | null>(null);
 
-  // Guardar en localStorage cada vez que cambien las notas
   useEffect(() => {
     localStorage.setItem('iphone_notes', JSON.stringify(notes));
   }, [notes]);
@@ -404,68 +464,6 @@ function NotesApp() {
   );
 }
 
-// ---------- APP DEL CLIMA (ESTADOS DE CARGA, ÉXITO Y ERROR) ----------
-function WeatherApp() {
-  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-
-  const fetchWeather = () => {
-    setStatus('loading');
-    setTimeout(() => {
-      // Simula 70% de éxito, 30% de error de conexión
-      if (Math.random() > 0.3) setStatus('success');
-      else setStatus('error');
-    }, 2000);
-  };
-
-  useEffect(() => {
-    fetchWeather();
-  }, []);
-
-  return (
-    <div className="absolute inset-0 flex flex-col items-center pt-[50px] px-5 pb-[50px]" style={{ background: 'linear-gradient(to bottom, #4facfe 0%, #00f2fe 100%)' }}>
-      <div className="text-white text-[18px] font-semibold mb-1">Ciudad de Panamá</div>
-      <div className="text-white/80 text-[12px] mb-8">Actualizado hace un momento</div>
-
-      {status === 'loading' && (
-        <div className="flex flex-col items-center justify-center mt-10">
-          <RefreshCw size={40} className="text-white animate-spin mb-4" />
-          <div className="text-white text-[14px]">Buscando el clima...</div>
-        </div>
-      )}
-
-      {status === 'error' && (
-        <div className="flex flex-col items-center justify-center mt-10 bg-red-500/20 p-4 rounded-xl border border-red-500/30">
-          <CloudOff size={40} className="text-white mb-3" />
-          <div className="text-white text-[14px] font-bold mb-1">Error de conexión</div>
-          <div className="text-white/80 text-[11px] text-center mb-3">No se pudo conectar al satélite meteorológico.</div>
-          <button onClick={fetchWeather} className="bg-white text-blue-600 px-4 py-1.5 rounded-full text-[12px] font-bold active:scale-95 transition">
-            Reintentar
-          </button>
-        </div>
-      )}
-
-      {status === 'success' && (
-        <div className="flex flex-col items-center w-full">
-          <div className="text-white text-[70px] font-light leading-none mb-2">24°</div>
-          <div className="text-white text-[18px] font-medium mb-8">Soleado</div>
-          
-          <div className="w-full bg-white/20 rounded-xl p-3 flex justify-between text-white border border-white/20">
-            <div className="flex flex-col items-center"><span className="text-[10px]">Lun</span><span className="text-[14px]">25°</span></div>
-            <div className="flex flex-col items-center"><span className="text-[10px]">Mar</span><span className="text-[14px]">26°</span></div>
-            <div className="flex flex-col items-center"><span className="text-[10px]">Mié</span><span className="text-[14px]">23°</span></div>
-            <div className="flex flex-col items-center"><span className="text-[10px]">Jue</span><span className="text-[14px]">22°</span></div>
-            <div className="flex flex-col items-center"><span className="text-[10px]">Vie</span><span className="text-[14px]">27°</span></div>
-          </div>
-          
-          <button onClick={fetchWeather} className="mt-8 flex items-center gap-2 text-white/80 text-[12px]">
-            <RefreshCw size={12} /> Actualizar
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ---------- APP DE FOTOS (GALERÍA) ----------
 function PhotosApp() {
   const [selected, setSelected] = useState<number | null>(null);
@@ -524,7 +522,381 @@ function PhotosApp() {
   );
 }
 
-// ---------- CALCULADORA MEJORADA ----------
+// ---------- TELÉFONO ----------
+function PhoneApp() {
+  const [number, setNumber] = useState('');
+  const [calling, setCalling] = useState(false);
+
+  const handleDial = (num: string) => {
+    if (number.length < 12) setNumber(number + num);
+  };
+
+  const startCall = () => {
+    if (!number) return;
+    setCalling(true);
+    setTimeout(() => {
+      setCalling(false);
+      setNumber('');
+    }, 3000);
+  };
+
+  if (calling) {
+    return (
+      <div className="absolute inset-0 flex flex-col items-center justify-between bg-black pt-[80px] pb-[60px] text-white">
+        <div className="text-center">
+          <div className="text-[24px] font-light mb-2">{number}</div>
+          <div className="text-[14px] text-gray-400 animate-pulse">Llamando...</div>
+        </div>
+        <button onClick={() => { setCalling(false); setNumber(''); }} className="w-[60px] h-[60px] rounded-full bg-red-600 flex items-center justify-center shadow-lg">
+          <PhoneOff size={28} />
+        </button>
+      </div>
+    );
+  }
+
+  const keys = ['1','2','3','4','5','6','7','8','9','*','0','#'];
+
+  return (
+    <div className="absolute inset-0 flex flex-col bg-[#1a1a1a] pt-[40px] px-6 pb-[40px]">
+      <div className="flex-1 flex items-center justify-center mb-4">
+        <span className="text-white text-[32px] font-light tracking-wider truncate w-full text-center">{number || ' '}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-3 mb-6">
+        {keys.map(k => (
+          <button key={k} onClick={() => handleDial(k)} className="aspect-square rounded-full bg-[#333] text-white text-[24px] flex items-center justify-center active:bg-[#555] transition">
+            {k}
+          </button>
+        ))}
+      </div>
+      <div className="flex justify-center items-center gap-6">
+        <button onClick={startCall} className="w-[60px] h-[60px] rounded-full bg-green-600 flex items-center justify-center text-white shadow-lg active:scale-95 transition">
+          <PhoneCall size={28} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ---------- CORREO ----------
+function MailApp() {
+  const emails = [
+    { sender: 'Apple', subject: 'Bienvenido a tu nuevo iPhone', snippet: 'Tu dispositivo está listo para usarse...', date: '9:41', unread: true },
+    { sender: 'Soporte Museo', subject: 'Evaluación N°2 aprobada', snippet: 'Felicidades, has pasado la rúbrica con éxito...', date: 'Ayer', unread: true },
+    { sender: 'GitHub', subject: 'Nuevo pull request', snippet: 'Se ha solicitado una revisión en el repositorio...', date: 'Ayer', unread: false },
+    { sender: 'LinkedIn', subject: 'Tienes 5 nuevas visitas', snippet: 'Alguien vio tu perfil de desarrollador...', date: 'Lun', unread: false },
+  ];
+
+  return (
+    <div className="absolute inset-0 bg-[#f2f2f7] pt-[30px] flex flex-col">
+      <div className="bg-white/90 backdrop-blur border-b border-gray-300 px-4 py-3 flex justify-between items-center sticky top-0 z-10">
+        <span className="text-blue-500 text-[15px]">Buzones</span>
+        <span className="font-bold text-[17px]">Bandeja de entrada</span>
+        <span className="text-blue-500 text-[15px]">Editar</span>
+      </div>
+      <div className="flex-1 overflow-y-auto pb-[50px]">
+        {emails.map((e, i) => (
+          <div key={i} className="flex gap-3 bg-white border-b border-gray-200 p-3 active:bg-gray-100 cursor-pointer">
+            <div className={`w-2 h-2 mt-2 rounded-full shrink-0 ${e.unread ? 'bg-blue-500' : 'bg-transparent'}`} />
+            <div className="flex-1 min-w-0">
+              <div className="flex justify-between items-baseline mb-0.5">
+                <span className="font-semibold text-[14px] text-black truncate">{e.sender}</span>
+                <span className="text-[12px] text-gray-500">{e.date}</span>
+              </div>
+              <div className="text-[13px] text-black font-medium truncate">{e.subject}</div>
+              <div className="text-[12px] text-gray-500 truncate">{e.snippet}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------- SAFARI ----------
+function SafariApp() {
+  const [url, setUrl] = useState('www.museo-so.com');
+  const [loading, setLoading] = useState(false);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setTimeout(() => setLoading(false), 1000);
+  };
+
+  return (
+    <div className="absolute inset-0 bg-white pt-[30px] flex flex-col">
+      <div className="px-3 py-2 bg-[#f2f2f7] border-b border-gray-300">
+        <form onSubmit={handleSearch} className="flex items-center bg-white rounded-lg px-3 py-1.5 shadow-sm border border-gray-300">
+          <Search size={14} className="text-gray-400 mr-2" />
+          <input value={url} onChange={e => setUrl(e.target.value)} className="flex-1 text-[14px] outline-none text-black" />
+        </form>
+      </div>
+      
+      <div className="flex-1 bg-[#f2f2f7] p-4 pb-[50px] overflow-y-auto">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center mt-20 text-gray-500">
+            <RefreshCw size={24} className="animate-spin mb-2" /> Cargando...
+          </div>
+        ) : (
+          <div className="grid grid-cols-4 gap-4">
+            {['Google', 'YouTube', 'Wikipedia', 'GitHub', 'Twitter', 'Instagram', 'Apple', 'Museo'].map((site, i) => (
+              <div key={i} className="flex flex-col items-center gap-1 cursor-pointer">
+                <div className="w-[60px] h-[60px] rounded-xl bg-white shadow flex items-center justify-center text-2xl">
+                  {['🔍','📺','📖','💻','🐦','📸','🍎','🏛️'][i]}
+                </div>
+                <span className="text-[11px] text-gray-700">{site}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------- MAPAS ----------
+function MapsApp() {
+  return (
+    <div className="absolute inset-0 bg-[#e5e3df] flex flex-col">
+      <div className="absolute top-[40px] left-0 right-0 z-10 px-4 flex justify-center">
+        <div className="bg-white rounded-lg shadow-md px-4 py-2 flex items-center gap-2 w-full max-w-[250px]">
+          <Search size={14} className="text-gray-400" />
+          <span className="text-gray-500 text-[14px]">Buscar</span>
+        </div>
+      </div>
+      
+      <div className="flex-1 relative overflow-hidden">
+        {/* Fondo de mapa falso con CSS */}
+        <div className="absolute inset-0 opacity-30" style={{
+          backgroundImage: 'linear-gradient(#9ecbff 2px, transparent 2px), linear-gradient(90deg, #9ecbff 2px, transparent 2px)',
+          backgroundSize: '40px 40px',
+          backgroundPosition: '-2px -2px'
+        }}></div>
+        
+        {/* Calles principales */}
+        <div className="absolute top-1/2 left-0 right-0 h-4 bg-white transform -rotate-12 shadow-sm"></div>
+        <div className="absolute top-0 bottom-0 left-1/3 w-4 bg-white transform rotate-12 shadow-sm"></div>
+        <div className="absolute top-1/4 left-0 right-0 h-2 bg-yellow-200 shadow-sm"></div>
+
+        {/* Chincheta */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+          <div className="bg-red-500 text-white text-[10px] font-bold px-2 py-1 rounded-full shadow-lg mb-1">Tú</div>
+          <div className="w-4 h-4 bg-red-500 rounded-full border-2 border-white shadow-md animate-pulse"></div>
+        </div>
+      </div>
+      
+      <div className="bg-white h-[50px] border-t border-gray-300 flex justify-around items-center text-blue-500 pb-2">
+        <span className="text-[12px] font-medium flex flex-col items-center"><MapIcon size={20}/>Mapa</span>
+        <span className="text-[12px] font-medium flex flex-col items-center text-gray-400"><Compass size={20}/>Explorar</span>
+      </div>
+    </div>
+  );
+}
+
+// ---------- CALENDARIO ----------
+function CalendarApp() {
+  const today = new Date();
+  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const firstDay = new Date(today.getFullYear(), today.getMonth(), 1).getDay();
+  const monthName = today.toLocaleDateString('es', { month: 'long', year: 'numeric' });
+
+  const days = Array.from({ length: firstDay === 0 ? 6 : firstDay - 1 }).map(() => null).concat(Array.from({ length: daysInMonth }).map((_, i) => i + 1));
+
+  return (
+    <div className="absolute inset-0 bg-white pt-[40px] flex flex-col px-2">
+      <div className="flex justify-between items-center px-2 mb-4">
+        <span className="text-blue-500 text-[15px]">Año</span>
+        <h2 className="text-[18px] font-bold capitalize text-black">{monthName}</h2>
+        <span className="text-blue-500 text-[15px]">Mes</span>
+      </div>
+      
+      <div className="grid grid-cols-7 gap-y-2 text-center mb-2">
+        {['L','M','M','J','V','S','D'].map(d => <span key={d} className="text-[11px] text-gray-400 font-semibold">{d}</span>)}
+      </div>
+      
+      <div className="grid grid-cols-7 gap-y-2 text-center flex-1">
+        {days.map((d, i) => (
+          <div key={i} className="flex items-center justify-center">
+            {d && (
+              <span className={`w-7 h-7 flex items-center justify-center rounded-full text-[14px] ${
+                d === today.getDate() ? 'bg-red-500 text-white font-bold' : 'text-black'
+              }`}>
+                {d}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="h-[50px] border-t border-gray-200"></div>
+    </div>
+  );
+}
+
+// ---------- CÁMARA ----------
+function CameraApp() {
+  const [flash, setFlash] = useState(false);
+  const [captured, setCaptured] = useState(false);
+
+  const takePhoto = () => {
+    setFlash(true);
+    setTimeout(() => {
+      setFlash(false);
+      setCaptured(true);
+      setTimeout(() => setCaptured(false), 1500);
+    }, 200);
+  };
+
+  return (
+    <div className="absolute inset-0 bg-black pt-[30px] flex flex-col">
+      {flash && <div className="absolute inset-0 bg-white z-50 pointer-events-none" />}
+      
+      <div className="flex-1 m-4 rounded-lg overflow-hidden relative border border-gray-800 bg-[#1a1a1a]">
+        {/* Visor simulado */}
+        <div className="absolute inset-0 flex items-center justify-center text-gray-700">
+          <Camera size={80} />
+        </div>
+        
+        {captured && (
+          <div className="absolute inset-0 bg-green-500/20 flex items-center justify-center z-40">
+            <span className="text-white font-bold text-xl drop-shadow-md">¡Foto guardada!</span>
+          </div>
+        )}
+        
+        {/* Cuadrícula de la cámara */}
+        <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-30 pointer-events-none">
+          {Array.from({ length: 9 }).map((_, i) => <div key={i} className="border border-white/50" />)}
+        </div>
+      </div>
+      
+      <div className="h-[120px] bg-black flex items-center justify-around px-6 pb-8">
+        <div className="w-10 h-10 rounded bg-gradient-to-br from-gray-700 to-gray-900 border border-gray-600" />
+        <button onClick={takePhoto} className="w-[70px] h-[70px] rounded-full border-4 border-white flex items-center justify-center active:scale-90 transition">
+          <div className="w-[56px] h-[56px] rounded-full bg-white" />
+        </button>
+        <div className="w-10 h-10 rounded-full bg-gray-800 border border-gray-600 flex items-center justify-center text-white text-[10px]">
+          <RefreshCw size={16} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- AJUSTES ----------
+function SettingsApp() {
+  const [wifi, setWifi] = useState(true);
+  const [bluetooth, setBluetooth] = useState(false);
+  const [airplane, setAirplane] = useState(false);
+
+  const Toggle = ({ value, onChange }: { value: boolean, onChange: () => void }) => (
+    <button 
+      onClick={onChange}
+      className={`w-[44px] h-[26px] rounded-full transition-colors relative ${value ? 'bg-green-500' : 'bg-gray-300'}`}
+    >
+      <div className={`absolute top-[2px] w-[22px] h-[22px] rounded-full bg-white shadow transition-all ${value ? 'left-[20px]' : 'left-[2px]'}`} />
+    </button>
+  );
+
+  return (
+    <div className="absolute inset-0 bg-[#f2f2f7] pt-[30px] flex flex-col">
+      <div className="px-4 py-2 border-b border-gray-300 bg-white/90 sticky top-0 z-10">
+        <h2 className="text-[20px] font-bold text-black">Ajustes</h2>
+      </div>
+      
+      <div className="flex-1 overflow-y-auto pb-[50px]">
+        <div className="bg-white mt-4 border-y border-gray-200">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+            <div className="flex items-center gap-3">
+              <div className="w-7 h-7 rounded-md bg-blue-500 flex items-center justify-center text-white"><Wifi size={16}/></div>
+              <span className="text-[15px] text-black">Wi-Fi</span>
+            </div>
+            <Toggle value={wifi} onChange={() => setWifi(!wifi)} />
+          </div>
+          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+            <div className="flex items-center gap-3">
+              <div className="w-7 h-7 rounded-md bg-blue-600 flex items-center justify-center text-white"><Bluetooth size={16}/></div>
+              <span className="text-[15px] text-black">Bluetooth</span>
+            </div>
+            <Toggle value={bluetooth} onChange={() => setBluetooth(!bluetooth)} />
+          </div>
+          <div className="flex items-center justify-between px-4 py-3">
+            <div className="flex items-center gap-3">
+              <div className="w-7 h-7 rounded-md bg-orange-500 flex items-center justify-center text-white"><Sun size={16}/></div>
+              <span className="text-[15px] text-black">Modo Avión</span>
+            </div>
+            <Toggle value={airplane} onChange={() => setAirplane(!airplane)} />
+          </div>
+        </div>
+
+        <div className="bg-white mt-6 border-y border-gray-200">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 cursor-pointer active:bg-gray-100">
+            <div className="flex items-center gap-3">
+              <div className="w-7 h-7 rounded-md bg-gray-500 flex items-center justify-center text-white"><Settings size={16}/></div>
+              <span className="text-[15px] text-black">General</span>
+            </div>
+            <span className="text-gray-400 text-[14px]">›</span>
+          </div>
+          <div className="flex items-center justify-between px-4 py-3 cursor-pointer active:bg-gray-100">
+            <div className="flex items-center gap-3">
+              <div className="w-7 h-7 rounded-md bg-green-500 flex items-center justify-center text-white"><Zap size={16}/></div>
+              <span className="text-[15px] text-black">Batería</span>
+            </div>
+            <span className="text-gray-400 text-[14px]">›</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- APP STORE ----------
+function AppStoreApp() {
+  const apps = [
+    { name: 'WhatsApp', icon: '💬', cat: 'Redes sociales', color: 'bg-green-500' },
+    { name: 'Instagram', icon: '📸', cat: 'Fotografía', color: 'bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-600' },
+    { name: 'TikTok', icon: '🎵', cat: 'Entretenimiento', color: 'bg-black' },
+    { name: 'Netflix', icon: '🎬', cat: 'Entretenimiento', color: 'bg-red-600' },
+    { name: 'Spotify', icon: '🎧', cat: 'Música', color: 'bg-green-600' },
+  ];
+
+  return (
+    <div className="absolute inset-0 bg-white pt-[30px] flex flex-col">
+      <div className="px-4 py-2 border-b border-gray-200 bg-white/90 sticky top-0 z-10">
+        <h2 className="text-[20px] font-bold text-black">Hoy</h2>
+      </div>
+      
+      <div className="flex-1 overflow-y-auto p-4 pb-[50px] space-y-4">
+        {/* Banner */}
+        <div className="rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 p-5 text-white shadow-md relative overflow-hidden">
+          <div className="relative z-10">
+            <div className="text-[10px] uppercase font-bold tracking-wider opacity-80 mb-1">App del Día</div>
+            <div className="text-[22px] font-bold leading-tight mb-2">Aprende Sistemas Operativos</div>
+            <div className="text-[12px] opacity-90">Descubre el museo interactivo</div>
+          </div>
+          <div className="absolute right-[-10px] bottom-[-20px] text-7xl opacity-30">🖥️</div>
+        </div>
+
+        <div className="text-[18px] font-bold text-black pt-2">Aplicaciones populares</div>
+        
+        {apps.map((app, i) => (
+          <div key={i} className="flex items-center gap-3">
+            <div className={`w-14 h-14 rounded-xl flex items-center justify-center text-3xl shadow-sm ${app.color}`}>
+              {app.icon}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-[15px] font-semibold text-black truncate">{app.name}</div>
+              <div className="text-[12px] text-gray-500 truncate">{app.cat}</div>
+            </div>
+            <button className="px-4 py-1 bg-gray-200 text-blue-500 text-[13px] font-bold rounded-full active:bg-gray-300 transition">
+              Obtener
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------- CALCULADORA ----------
 function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
   const [display, setDisplay] = useState('0');
   const [acc, setAcc] = useState<number | null>(null);
@@ -666,7 +1038,7 @@ function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
   );
 }
 
-// ---------- Música ----------
+// ---------- MÚSICA ----------
 function MusicApp() {
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -772,7 +1144,7 @@ function MusicApp() {
   );
 }
 
-// ---------- Reloj ----------
+// ---------- RELOJ ----------
 function ClockApp() {
   const [time, setTime] = useState(new Date());
   const [tab, setTab] = useState<'world' | 'alarm' | 'stopwatch'>('world');
@@ -817,17 +1189,6 @@ function ClockApp() {
           </button>
         ))}
       </div>
-    </div>
-  );
-}
-
-// ---------- Placeholder ----------
-function PlaceholderApp({ emoji, title, onHome: _onHome }: { emoji: string; title: string; onHome: () => void }) {
-  return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-gray-800 to-gray-900 pt-[30px]">
-      <div className="text-5xl mb-3">{emoji}</div>
-      <div className="text-white text-[18px] font-semibold mb-2">{title}</div>
-      <div className="text-gray-400 text-[12px] px-8 text-center">Esta app es una demostración del museo. Pulsa el botón inicio para volver.</div>
     </div>
   );
 }
