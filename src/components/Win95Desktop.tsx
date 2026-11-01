@@ -562,10 +562,8 @@ function Calc() {
 
 function Explorer() {
   // --- ESTADOS DEL EXPLORADOR ---
-  const [activeFolder, setActiveFolder] = useState<'mi-pc' | 'procesos' | 'documentos'>('mi-pc');
-  const [selectedPid, setSelectedPid] = useState<number | null>(1024);
-  const [isPaused, setIsPaused] = useState(false);
-
+  const [activeFolder, setActiveFolder] = useState<'mi-pc' | 'procesos' | 'documentos' | 'musica'>('mi-pc');
+  
   // --- ESTADOS DE LOS PROCESOS (Simulación de SO) ---
   interface Process {
     pid: number;
@@ -581,16 +579,60 @@ function Explorer() {
     { pid: 2048, name: 'Musica.exe', state: 'Listo', priority: 1, memory: '8 MB', pc: '0x0012' },
     { pid: 3072, name: 'Descarga.exe', state: 'Bloqueado', priority: 3, memory: '12 MB', pc: '0x00F1' },
   ]);
+  const [selectedPid, setSelectedPid] = useState<number | null>(1024);
+  const [isPaused, setIsPaused] = useState(false);
+
+  // --- ESTADOS DE LA MÚSICA ---
+  const [playing, setPlaying] = useState(false);
+  const [track, setTrack] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const tracks = [
+    { title: 'Música XP 1', artist: 'Artista 1', file: '/xp-musica1.mpeg', duration: 225 },
+    { title: 'Música Móvil 1', artist: 'Artista 2', file: '/movil-musica1.mpeg', duration: 250 },
+    { title: 'Música XP 2', artist: 'Artista 3', file: '/xp-musica2.mpeg', duration: 200 },
+    { title: 'Música Móvil 2', artist: 'Artista 4', file: '/movil-musica2.mpeg', duration: 210 },
+  ];
+
+  // Efecto para cargar la canción cuando cambia el track
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.pause();
+    audioRef.current = new Audio(tracks[track].file);
+    audioRef.current.loop = true;
+    if (playing) audioRef.current.play().catch((e) => console.log('Audio bloqueado', e));
+    return () => { audioRef.current?.pause(); };
+  }, [track]);
+
+  // Efecto para el progreso de la canción
+  useEffect(() => {
+    if (!playing) return;
+    const interval = setInterval(() => {
+      setProgress((p) => {
+        if (p >= tracks[track].duration) {
+          setTrack((t) => (t + 1) % tracks.length);
+          return 0;
+        }
+        return p + 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [playing, track]);
+
+  const togglePlay = () => {
+    if (!audioRef.current) return;
+    if (playing) audioRef.current.pause();
+    else audioRef.current.play().catch((e) => console.log('Audio bloqueado', e));
+    setPlaying(!playing);
+  };
 
   // --- SIMULADOR DE CAMBIO DE CONTEXTO (Round Robin) ---
   useEffect(() => {
     if (isPaused || activeFolder !== 'procesos') return;
-    
     const interval = setInterval(() => {
       setProcesses(prev => {
         const listos = prev.filter(p => p.state === 'Listo');
         const ejecutando = prev.filter(p => p.state === 'Ejecutando');
-        
         if (ejecutando.length > 0) {
           const current = ejecutando[0];
           return prev.map(p => {
@@ -601,16 +643,13 @@ function Explorer() {
         }
         return prev;
       });
-    }, 3000); // Cambia de contexto cada 3 segundos
+    }, 3000);
     return () => clearInterval(interval);
   }, [isPaused, activeFolder]);
 
-  // --- ACCIONES ---
   const handleCreate = () => {
     const newPid = Math.floor(Math.random() * 9000) + 1000;
-    setProcesses([...processes, { 
-      pid: newPid, name: `App_${newPid}.exe`, state: 'Listo', priority: 2, memory: '2 MB', pc: '0x0000' 
-    }]);
+    setProcesses([...processes, { pid: newPid, name: `App_${newPid}.exe`, state: 'Listo', priority: 2, memory: '2 MB', pc: '0x0000' }]);
     setSelectedPid(newPid);
   };
 
@@ -620,13 +659,13 @@ function Explorer() {
   };
 
   const selectedProcess = processes.find(p => p.pid === selectedPid);
+  const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
 
-  // --- ICONOS DE LAS CARPETAS ---
   const folderItems = [
     { icon: '💾', name: 'C:\\', desc: 'Disco local' },
     { icon: '📂', name: 'Mis documentos', desc: 'Carpeta' },
     { icon: '📁', name: 'Archivos de programa', desc: 'Carpeta' },
-    { icon: '🎵', name: 'Mi música', desc: 'Carpeta' },
+    { icon: '🎵', name: 'Mi música', desc: 'Reproductor' }, // Ahora es clicable
   ];
 
   return (
@@ -650,9 +689,15 @@ function Explorer() {
           📄 Documentos
         </button>
 
+        <button 
+          onClick={() => setActiveFolder('musica')}
+          className={`text-left leading-snug mb-1 px-1 py-0.5 ${activeFolder === 'musica' ? 'bg-[#000080] text-white' : 'hover:bg-gray-300'}`}
+        >
+          🎵 Mi música
+        </button>
+
         <div className="my-1 border-t border-[#808080]"></div>
 
-        {/* NUEVO: Acceso al monitor */}
         <button 
           onClick={() => setActiveFolder('procesos')}
           className={`text-left leading-snug mb-1 px-1 py-0.5 font-bold ${activeFolder === 'procesos' ? 'bg-[#000080] text-white' : 'hover:bg-gray-300 text-blue-800'}`}
@@ -672,7 +717,7 @@ function Explorer() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               {folderItems.map((it) => (
-                <div key={it.name} className="flex items-center gap-2 p-1 hover:bg-[#000080] hover:text-white text-black cursor-default">
+                <div key={it.name} onClick={() => it.name === 'Mi música' && setActiveFolder('musica')} className="flex items-center gap-2 p-1 hover:bg-[#000080] hover:text-white text-black cursor-pointer">
                   <span className="text-2xl">{it.icon}</span>
                   <div className="leading-tight">
                     <div className="text-[12px]">{it.name}</div>
@@ -684,11 +729,10 @@ function Explorer() {
           </div>
         )}
 
-        {/* VISTA 2: Monitor de Procesos (El objetivo de la profesora) */}
+        {/* VISTA 2: Monitor de Procesos */}
         {activeFolder === 'procesos' && (
           <div className="flex flex-col h-full">
             <div className="flex-1 flex min-h-0">
-              {/* Tabla de procesos */}
               <div className="w-1/2 border-r border-[#808080] flex flex-col">
                 <div className="bg-[#C0C0C0] px-2 py-1 text-[11px] font-bold border-b border-[#808080]">
                   Procesos Activos
@@ -708,19 +752,11 @@ function Explorer() {
                   ))}
                 </div>
                 <div className="p-1 bg-[#C0C0C0] border-t border-[#808080] flex flex-wrap gap-1">
-                  <button onClick={handleCreate} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[10px] active:border-t-[#808080] active:border-l-[#808080]">
-                    + Crear
-                  </button>
-                  <button onClick={() => setIsPaused(!isPaused)} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[10px] active:border-t-[#808080] active:border-l-[#808080]">
-                    {isPaused ? '▶' : '⏸'}
-                  </button>
-                  <button onClick={handleKill} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[10px] text-red-700 active:border-t-[#808080] active:border-l-[#808080]">
-                    ✖ Matar
-                  </button>
+                  <button onClick={handleCreate} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[10px] active:border-t-[#808080] active:border-l-[#808080]">+ Crear</button>
+                  <button onClick={() => setIsPaused(!isPaused)} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[10px] active:border-t-[#808080] active:border-l-[#808080]">{isPaused ? '▶' : '⏸'}</button>
+                  <button onClick={handleKill} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[10px] text-red-700 active:border-t-[#808080] active:border-l-[#808080]">✖ Matar</button>
                 </div>
               </div>
-
-              {/* Visualizador del PCB */}
               <div className="w-1/2 flex flex-col bg-[#F0F0F0]">
                 <div className="bg-[#C0C0C0] px-2 py-1 text-[11px] font-bold border-b border-[#808080]">
                   Bloque de Control (PCB)
@@ -731,17 +767,12 @@ function Explorer() {
                       <div className="font-bold border-b border-[#808080] pb-1 mb-2">PID: {selectedProcess.pid}</div>
                       <div className="grid grid-cols-2 gap-y-1 mb-2">
                         <span className="font-bold text-gray-600">Nombre:</span> <span>{selectedProcess.name}</span>
-                        <span className="font-bold text-gray-600">Estado:</span> 
-                        <span className={selectedProcess.state === 'Ejecutando' ? 'text-green-600 font-bold' : ''}>
-                          {selectedProcess.state}
-                        </span>
+                        <span className="font-bold text-gray-600">Estado:</span> <span className={selectedProcess.state === 'Ejecutando' ? 'text-green-600 font-bold' : ''}>{selectedProcess.state}</span>
                         <span className="font-bold text-gray-600">Prioridad:</span> <span>{selectedProcess.priority}</span>
                         <span className="font-bold text-gray-600">Memoria:</span> <span>{selectedProcess.memory}</span>
                         <span className="font-bold text-gray-600">PC (Prog. Counter):</span> <span className="font-mono">{selectedProcess.pc}</span>
                       </div>
-                      <div className="text-[9px] text-gray-500 italic mt-2 border-t border-gray-300 pt-1">
-                        * El planificador (Round Robin) cambia el estado cada 3s.
-                      </div>
+                      <div className="text-[9px] text-gray-500 italic mt-2 border-t border-gray-300 pt-1">* El planificador (Round Robin) cambia el estado cada 3s.</div>
                     </div>
                   ) : (
                     <div className="text-center text-gray-500 mt-4 text-[10px]">Selecciona un proceso</div>
@@ -755,10 +786,47 @@ function Explorer() {
         {/* VISTA 3: Documentos */}
         {activeFolder === 'documentos' && (
           <div className="p-3">
-            <div className="text-[12px] text-black mb-3 border-b border-[#808080] pb-1">
-              Contenido de <b>Mis documentos</b>
-            </div>
+            <div className="text-[12px] text-black mb-3 border-b border-[#808080] pb-1">Contenido de <b>Mis documentos</b></div>
             <div className="text-[11px] text-gray-500 italic">Carpeta vacía.</div>
+          </div>
+        )}
+
+        {/* VISTA 4: Reproductor de Música (¡Dentro del explorador!) */}
+        {activeFolder === 'musica' && (
+          <div className="flex flex-col h-full bg-[#C0C0C0] p-2">
+            {/* Pantalla LCD Retro */}
+            <div className="bg-black border-t-[2px] border-l-[2px] border-t-[#808080] border-l-[#808080] border-b-[2px] border-r-[2px] border-b-white border-r-white p-1 mb-2 flex flex-col items-center">
+              <div className="text-green-500 font-mono text-[9px]">CD AUDIO</div>
+              <div className="text-green-500 font-mono text-[12px] truncate w-full text-center">{tracks[track].title}</div>
+              <div className="text-green-600 font-mono text-[9px]">{fmt(progress)} / {fmt(tracks[track].duration)}</div>
+            </div>
+
+            {/* Progreso */}
+            <div className="w-full h-2 bg-[#808080] border-t border-l border-black mb-2 p-[1px]">
+              <div className="h-full bg-[#000080]" style={{ width: `${(progress / tracks[track].duration) * 100}%` }} />
+            </div>
+
+            {/* Botones */}
+            <div className="flex justify-center gap-1 mb-2">
+              <button onClick={() => setTrack((track - 1 + tracks.length) % tracks.length)} className="w-8 h-7 flex items-center justify-center bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] active:border-t-[#808080] active:border-l-[#808080] text-[10px]">⏮</button>
+              <button onClick={togglePlay} className="w-10 h-7 flex items-center justify-center bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] active:border-t-[#808080] active:border-l-[#808080] text-[10px]">{playing ? '⏸' : '▶'}</button>
+              <button onClick={() => setTrack((track + 1) % tracks.length)} className="w-8 h-7 flex items-center justify-center bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] active:border-t-[#808080] active:border-l-[#808080] text-[10px]">⏭</button>
+              <button onClick={() => { setPlaying(false); setProgress(0); if(audioRef.current) audioRef.current.pause(); }} className="w-8 h-7 flex items-center justify-center bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] active:border-t-[#808080] active:border-l-[#808080] text-[10px]">⏹</button>
+            </div>
+
+            {/* Lista de canciones */}
+            <div className="flex-1 bg-white border-t-[2px] border-l-[2px] border-t-[#808080] border-l-[#808080] border-b-[2px] border-r-[2px] border-b-white border-r-white overflow-y-auto">
+              {tracks.map((t, i) => (
+                <div 
+                  key={i} 
+                  onClick={() => { setTrack(i); if (!playing) togglePlay(); }}
+                  className={`px-2 py-1 text-[10px] cursor-pointer flex justify-between ${i === track ? 'bg-[#000080] text-white' : 'text-black hover:bg-gray-200'}`}
+                >
+                  <span>{i + 1}. {t.title}</span>
+                  <span>{fmt(t.duration)}</span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
