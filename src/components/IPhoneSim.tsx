@@ -309,11 +309,14 @@ function CustomIcon({ id }: { id: Screen }) {
   return null;
 }
 
+// ---------- CALCULADORA MEJORADA ----------
+
 function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
   const [display, setDisplay] = useState('0');
   const [acc, setAcc] = useState<number | null>(null);
   const [op, setOp] = useState<string | null>(null);
   const [fresh, setFresh] = useState(true);
+  const [expression, setExpression] = useState('');
 
   const inputDigit = (d: string) => {
     if (fresh) { setDisplay(d); setFresh(false); }
@@ -337,12 +340,21 @@ function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
 
   const applyOp = (o: string) => {
     const cur = parseFloat(display);
-    if (acc === null) setAcc(cur);
-    else if (op && !fresh) { 
-      const r = compute(acc, cur, op); 
-      setAcc(r); 
-      setDisplay(String(r)); 
+    let newAcc: number;
+
+    if (acc === null) {
+      newAcc = cur;
+      setExpression(`${cur} ${o}`);
+    } else if (op && !fresh) { 
+      newAcc = compute(acc, cur, op); 
+      setExpression(`${acc} ${op} ${cur} ${o}`);
+      setDisplay(isNaN(newAcc) ? 'Error' : String(newAcc));
+    } else {
+      newAcc = acc;
+      setExpression(`${acc} ${o}`);
     }
+
+    setAcc(newAcc);
     setOp(o);
     setFresh(true);
   };
@@ -351,13 +363,21 @@ function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
     if (op === null || acc === null) return;
     const cur = parseFloat(display);
     const r = compute(acc, cur, op);
+    setExpression(`${acc} ${op} ${cur} =`);
     setDisplay(isNaN(r) ? 'Error' : String(r));
     setAcc(null);
     setOp(null);
     setFresh(true);
   };
 
-  const clear = () => { setDisplay('0'); setAcc(null); setOp(null); setFresh(true); };
+  const clear = () => { 
+    setDisplay('0'); 
+    setAcc(null); 
+    setOp(null); 
+    setFresh(true); 
+    setExpression('');
+  };
+  
   const sign = () => setDisplay(String(parseFloat(display) * -1));
   const percent = () => setDisplay(String(parseFloat(display) / 100));
   
@@ -367,7 +387,19 @@ function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
     else { setDisplay('0'); setFresh(true); }
   };
 
-  // Definimos los botones con su texto, acción, color de fondo y si ocupan 2 espacios
+  const sqrt = () => { 
+    const v = parseFloat(display); 
+    setExpression(`√(${display})`); 
+    setDisplay(String(Math.sqrt(v))); 
+    setFresh(true); 
+  };
+
+  const inverse = () => { 
+    setExpression(`1/(${display})`); 
+    setDisplay(String(1 / parseFloat(display))); 
+    setFresh(true); 
+  };
+
   const buttons = [
     { label: display !== '0' && !fresh ? 'C' : 'AC', onClick: clear, bg: '#A5A5A5', color: '#000', span: false },
     { label: '←', onClick: backspace, bg: '#A5A5A5', color: '#000', span: false },
@@ -396,8 +428,11 @@ function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
 
   return (
     <div className="absolute inset-0 flex flex-col bg-black pt-[30px] pb-6 px-4">
-      {/* Pantalla */}
-      <div className="flex-1 flex items-end justify-end pb-4">
+      {/* Pantalla de dos líneas */}
+      <div className="flex-1 flex flex-col items-end justify-end pb-4">
+        <span className="text-gray-400 text-[16px] h-6 truncate max-w-full">
+          {expression || '\u00A0'}
+        </span>
         <span className="text-white text-[64px] font-light leading-none truncate tracking-tight">
           {display}
         </span>
@@ -418,11 +453,17 @@ function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
           </button>
         ))}
       </div>
+
+      {/* Botones extra */}
+      <div className="flex justify-center gap-4 mt-2">
+        <button onClick={sqrt} className="text-[#FF9F0A] text-[14px] font-medium px-4 py-1 rounded bg-[#1C1C1E]">√x</button>
+        <button onClick={inverse} className="text-[#FF9F0A] text-[14px] font-medium px-4 py-1 rounded bg-[#1C1C1E]">1/x</button>
+      </div>
     </div>
   );
 }
 
-// ---------- Music (ACTUALIZADO CON AUDIO REAL) ----------
+// ---------- Música (Nombres unificados) ----------
 
 function MusicApp() {
   const [playing, setPlaying] = useState(false);
@@ -430,13 +471,12 @@ function MusicApp() {
   const [track, setTrack] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // 🎵 Lista de canciones del Móvil
-   // 🎵 Lista de canciones unificada con Windows
+  // 🎵 Lista de canciones unificada con Windows 95 y XP
   const tracks = [
-    { title: 'Música Windows 1', artist: 'Artista 1', file: '/xp-musica1.mpeg', duration: 225 },
-    { title: 'Música Windows 2', artist: 'Artista 2', file: '/xp-musica2.mpeg', duration: 250 },
-    { title: 'Música Windows 3', artist: 'Artista 3', file: '/xp-musica3.mpeg', duration: 200 },
-    { title: 'Música Windows 4', artist: 'Artista 4', file: '/xp-musica4.mpeg', duration: 210 },
+    { title: 'Auto Rojo', artist: 'Vilma Palma e Vampiros', file: '/xp-musica1.mpeg', duration: 225 },
+    { title: 'Avispas', artist: 'Juan Luis Guerra', file: '/xp-musica2.mpeg', duration: 250 },
+    { title: 'Amor Mio', artist: 'Diego Barrera Requintista, Los Miranda', file: '/xp-musica3.mpeg', duration: 200 },
+    { title: 'Obsessica', artist: 'Malcolm Todd', file: '/xp-musica4.mpeg', duration: 210 },
   ];
 
   useEffect(() => {
@@ -533,7 +573,6 @@ function MusicApp() {
         <button onClick={() => changeTrack((track + 1) % tracks.length)} className="text-white text-[24px] active:scale-90 transition">⏭</button>
       </div>
 
-      {/* Lista de canciones del móvil */}
       <div className="w-full mt-6 flex-1 overflow-y-auto">
         {tracks.map((t, i) => (
           <button
