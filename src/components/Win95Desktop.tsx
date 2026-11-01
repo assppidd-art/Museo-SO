@@ -561,9 +561,11 @@ function Calc() {
 
 function Explorer() {
   // --- ESTADOS DEL EXPLORADOR ---
-  const [activeFolder, setActiveFolder] = useState<'mi-pc' | 'procesos' | 'documentos' | 'musica'>('mi-pc');
+  const [activeFolder, setActiveFolder] = useState<
+    'mi-pc' | 'procesos' | 'documentos' | 'musica' | 'disco' | 'programas'
+  >('mi-pc');
   
-  // --- ESTADOS DE LOS PROCESOS (Simulación de SO) ---
+  // --- ESTADOS DE LOS PROCESOS ---
   interface Process {
     pid: number;
     name: string;
@@ -588,13 +590,12 @@ function Explorer() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const tracks = [
-    { title: 'Música XP 1', artist: 'Artista 1', file: '/xp-musica1.mpeg', duration: 225 },
-    { title: 'Música Móvil 1', artist: 'Artista 2', file: '/movil-musica1.mpeg', duration: 250 },
-    { title: 'Música XP 2', artist: 'Artista 3', file: '/xp-musica2.mpeg', duration: 200 },
-    { title: 'Música Móvil 2', artist: 'Artista 4', file: '/movil-musica2.mpeg', duration: 210 },
+    { title: 'Música Windows 1', artist: 'Artista 1', file: '/xp-musica1.mpeg', duration: 225 },
+    { title: 'Música Windows 2', artist: 'Artista 2', file: '/xp-musica2.mpeg', duration: 250 },
+    { title: 'Música Windows 3', artist: 'Artista 3', file: '/xp-musica3.mpeg', duration: 200 },
+    { title: 'Música Windows 4', artist: 'Artista 4', file: '/xp-musica4.mpeg', duration: 210 },
   ];
 
-  // Efecto para cargar la canción cuando cambia el track
   useEffect(() => {
     if (audioRef.current) audioRef.current.pause();
     audioRef.current = new Audio(tracks[track].file);
@@ -603,7 +604,6 @@ function Explorer() {
     return () => { audioRef.current?.pause(); };
   }, [track]);
 
-  // Efecto para el progreso de la canción
   useEffect(() => {
     if (!playing) return;
     const interval = setInterval(() => {
@@ -625,7 +625,7 @@ function Explorer() {
     setPlaying(!playing);
   };
 
-  // --- SIMULADOR DE CAMBIO DE CONTEXTO (Round Robin) ---
+  // --- SIMULADOR ROUND ROBIN ---
   useEffect(() => {
     if (isPaused || activeFolder !== 'procesos') return;
     const interval = setInterval(() => {
@@ -660,63 +660,94 @@ function Explorer() {
   const selectedProcess = processes.find(p => p.pid === selectedPid);
   const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
 
-  const folderItems = [
-    { icon: '💾', name: 'C:\\', desc: 'Disco local' },
-    { icon: '📂', name: 'Mis documentos', desc: 'Carpeta' },
+  // Contenido del disco C:\
+  const diskItems = [
+    { icon: '📁', name: 'WINDOWS', desc: 'Carpeta de sistema' },
     { icon: '📁', name: 'Archivos de programa', desc: 'Carpeta' },
-    { icon: '🎵', name: 'Mi música', desc: 'Reproductor' }, // Ahora es clicable
+    { icon: '📄', name: 'AUTOEXEC.BAT', desc: 'Archivo por lotes' },
+    { icon: '⚙️', name: 'COMMAND.COM', desc: 'Intérprete de comandos' },
+    { icon: '📄', name: 'CONFIG.SYS', desc: 'Archivo de configuración' },
+  ];
+
+  // Contenido de Archivos de programa
+  const programItems = [
+    { icon: '📁', name: 'Accesorios', desc: 'Bloc de notas, Paint, Calc' },
+    { icon: '🌐', name: 'Internet Explorer', desc: 'Navegador Web' },
+    { icon: '🎵', name: 'Windows Media Player', desc: 'Reproductor' },
+    { icon: '🎮', name: 'Juegos', desc: 'Buscaminas, Solitario' },
+    { icon: '📁', name: 'MS-DOS Prompt', desc: 'Símbolo del sistema' },
   ];
 
   return (
     <div className="flex h-full bg-white text-black" style={{ fontFamily: 'Tahoma, "MS Sans Serif", sans-serif' }}>
       
-      {/* PANEL IZQUIERDO: Árbol de directorios */}
+      {/* PANEL IZQUIERDO */}
       <div className="w-[130px] p-1 text-[11px] text-black border-r border-[#808080] bg-[#C0C0C0] flex flex-col">
         <div className="font-bold mb-2">Explorador</div>
         
-        <button 
-          onClick={() => setActiveFolder('mi-pc')}
-          className={`text-left leading-snug mb-1 px-1 py-0.5 ${activeFolder === 'mi-pc' ? 'bg-[#000080] text-white' : 'hover:bg-gray-300'}`}
-        >
-          💻 Mi PC
-        </button>
-        
-        <button 
-          onClick={() => setActiveFolder('documentos')}
-          className={`text-left leading-snug mb-1 px-1 py-0.5 ${activeFolder === 'documentos' ? 'bg-[#000080] text-white' : 'hover:bg-gray-300'}`}
-        >
-          📄 Documentos
-        </button>
-
-        <button 
-          onClick={() => setActiveFolder('musica')}
-          className={`text-left leading-snug mb-1 px-1 py-0.5 ${activeFolder === 'musica' ? 'bg-[#000080] text-white' : 'hover:bg-gray-300'}`}
-        >
-          🎵 Mi música
-        </button>
+        <button onClick={() => setActiveFolder('mi-pc')} className={`text-left leading-snug mb-1 px-1 py-0.5 ${activeFolder === 'mi-pc' ? 'bg-[#000080] text-white' : 'hover:bg-gray-300'}`}>💻 Mi PC</button>
+        <button onClick={() => setActiveFolder('disco')} className={`text-left leading-snug mb-1 px-1 py-0.5 ${activeFolder === 'disco' ? 'bg-[#000080] text-white' : 'hover:bg-gray-300'}`}>💾 Disco Local (C:)</button>
+        <button onClick={() => setActiveFolder('documentos')} className={`text-left leading-snug mb-1 px-1 py-0.5 ${activeFolder === 'documentos' ? 'bg-[#000080] text-white' : 'hover:bg-gray-300'}`}>📄 Documentos</button>
+        <button onClick={() => setActiveFolder('programas')} className={`text-left leading-snug mb-1 px-1 py-0.5 ${activeFolder === 'programas' ? 'bg-[#000080] text-white' : 'hover:bg-gray-300'}`}>📁 Archivos programa</button>
+        <button onClick={() => setActiveFolder('musica')} className={`text-left leading-snug mb-1 px-1 py-0.5 ${activeFolder === 'musica' ? 'bg-[#000080] text-white' : 'hover:bg-gray-300'}`}>🎵 Mi música</button>
 
         <div className="my-1 border-t border-[#808080]"></div>
 
-        <button 
-          onClick={() => setActiveFolder('procesos')}
-          className={`text-left leading-snug mb-1 px-1 py-0.5 font-bold ${activeFolder === 'procesos' ? 'bg-[#000080] text-white' : 'hover:bg-gray-300 text-blue-800'}`}
-        >
-          ⚙️ Monitor de Procesos
-        </button>
+        <button onClick={() => setActiveFolder('procesos')} className={`text-left leading-snug mb-1 px-1 py-0.5 font-bold ${activeFolder === 'procesos' ? 'bg-[#000080] text-white' : 'hover:bg-gray-300 text-blue-800'}`}>⚙️ Monitor de Procesos</button>
       </div>
 
-      {/* PANEL DERECHO: Contenido dinámico */}
+      {/* PANEL DERECHO */}
       <div className="flex-1 flex flex-col min-w-0 bg-white">
         
-        {/* VISTA 1: Carpetas (Mi PC) */}
+        {/* VISTA: Mi PC */}
         {activeFolder === 'mi-pc' && (
           <div className="p-3">
-            <div className="text-[12px] text-black mb-3 border-b border-[#808080] pb-1">
-              Contenido de <b>Mi PC</b>
-            </div>
+            <div className="text-[12px] text-black mb-3 border-b border-[#808080] pb-1">Contenido de <b>Mi PC</b></div>
             <div className="grid grid-cols-2 gap-3">
-              {folderItems.map((it) => (
-                <div key={it.name} onClick={() => it.name === 'Mi música' && setActiveFolder('musica')} className="flex items-center gap-2 p-1 hover:bg-[#000080] hover:text-white text-black cursor-pointer">
+              
+              <div onClick={() => setActiveFolder('disco')} className="flex items-center gap-2 p-1 hover:bg-[#000080] hover:text-white text-black cursor-pointer">
+                <span className="text-2xl">💾</span>
+                <div className="leading-tight">
+                  <div className="text-[12px]">C:\</div>
+                  <div className="text-[10px] opacity-70">Disco local</div>
+                </div>
+              </div>
+
+              <div onClick={() => setActiveFolder('documentos')} className="flex items-center gap-2 p-1 hover:bg-[#000080] hover:text-white text-black cursor-pointer">
+                <span className="text-2xl">📂</span>
+                <div className="leading-tight">
+                  <div className="text-[12px]">Mis documentos</div>
+                  <div className="text-[10px] opacity-70">Carpeta</div>
+                </div>
+              </div>
+
+              <div onClick={() => setActiveFolder('programas')} className="flex items-center gap-2 p-1 hover:bg-[#000080] hover:text-white text-black cursor-pointer">
+                <span className="text-2xl">📁</span>
+                <div className="leading-tight">
+                  <div className="text-[12px]">Archivos de programa</div>
+                  <div className="text-[10px] opacity-70">Carpeta</div>
+                </div>
+              </div>
+
+              <div onClick={() => setActiveFolder('musica')} className="flex items-center gap-2 p-1 hover:bg-[#000080] hover:text-white text-black cursor-pointer">
+                <span className="text-2xl">🎵</span>
+                <div className="leading-tight">
+                  <div className="text-[12px]">Mi música</div>
+                  <div className="text-[10px] opacity-70">Reproductor</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {/* VISTA: Disco Local (C:) */}
+        {activeFolder === 'disco' && (
+          <div className="p-3">
+            <div className="text-[12px] text-black mb-3 border-b border-[#808080] pb-1">Contenido de <b>C:\</b> (Disco local)</div>
+            <div className="grid grid-cols-2 gap-3">
+              {diskItems.map((it) => (
+                <div key={it.name} className="flex items-center gap-2 p-1 hover:bg-[#000080] hover:text-white text-black cursor-default">
                   <span className="text-2xl">{it.icon}</span>
                   <div className="leading-tight">
                     <div className="text-[12px]">{it.name}</div>
@@ -728,25 +759,43 @@ function Explorer() {
           </div>
         )}
 
-        {/* VISTA 2: Monitor de Procesos */}
+        {/* VISTA: Archivos de Programa */}
+        {activeFolder === 'programas' && (
+          <div className="p-3">
+            <div className="text-[12px] text-black mb-3 border-b border-[#808080] pb-1">Contenido de <b>Archivos de programa</b></div>
+            <div className="grid grid-cols-2 gap-3">
+              {programItems.map((it) => (
+                <div key={it.name} className="flex items-center gap-2 p-1 hover:bg-[#000080] hover:text-white text-black cursor-default">
+                  <span className="text-2xl">{it.icon}</span>
+                  <div className="leading-tight">
+                    <div className="text-[12px]">{it.name}</div>
+                    <div className="text-[10px] opacity-70">{it.desc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* VISTA: Documentos */}
+        {activeFolder === 'documentos' && (
+          <div className="p-3">
+            <div className="text-[12px] text-black mb-3 border-b border-[#808080] pb-1">Contenido de <b>Mis documentos</b></div>
+            <div className="text-[11px] text-gray-500 italic">Carpeta vacía.</div>
+          </div>
+        )}
+
+        {/* VISTA: Monitor de Procesos (Igual que antes) */}
         {activeFolder === 'procesos' && (
           <div className="flex flex-col h-full">
             <div className="flex-1 flex min-h-0">
               <div className="w-1/2 border-r border-[#808080] flex flex-col">
-                <div className="bg-[#C0C0C0] px-2 py-1 text-[11px] font-bold border-b border-[#808080]">
-                  Procesos Activos
-                </div>
+                <div className="bg-[#C0C0C0] px-2 py-1 text-[11px] font-bold border-b border-[#808080]">Procesos Activos</div>
                 <div className="flex-1 overflow-y-auto bg-white p-1">
                   {processes.map(p => (
-                    <div 
-                      key={p.pid}
-                      onClick={() => setSelectedPid(p.pid)}
-                      className={`flex items-center justify-between p-1 text-[11px] cursor-pointer ${selectedPid === p.pid ? 'bg-[#000080] text-white' : 'hover:bg-gray-100'}`}
-                    >
+                    <div key={p.pid} onClick={() => setSelectedPid(p.pid)} className={`flex items-center justify-between p-1 text-[11px] cursor-pointer ${selectedPid === p.pid ? 'bg-[#000080] text-white' : 'hover:bg-gray-100'}`}>
                       <span className="truncate">{p.name}</span>
-                      <span className={p.state === 'Ejecutando' ? 'text-green-600 font-bold' : 'text-gray-500'}>
-                        {p.state}
-                      </span>
+                      <span className={p.state === 'Ejecutando' ? 'text-green-600 font-bold' : 'text-gray-500'}>{p.state}</span>
                     </div>
                   ))}
                 </div>
@@ -757,9 +806,7 @@ function Explorer() {
                 </div>
               </div>
               <div className="w-1/2 flex flex-col bg-[#F0F0F0]">
-                <div className="bg-[#C0C0C0] px-2 py-1 text-[11px] font-bold border-b border-[#808080]">
-                  Bloque de Control (PCB)
-                </div>
+                <div className="bg-[#C0C0C0] px-2 py-1 text-[11px] font-bold border-b border-[#808080]">Bloque de Control (PCB)</div>
                 <div className="p-2 text-[11px] overflow-y-auto">
                   {selectedProcess ? (
                     <div className="border border-[#808080] p-2 bg-white shadow-sm">
@@ -769,9 +816,8 @@ function Explorer() {
                         <span className="font-bold text-gray-600">Estado:</span> <span className={selectedProcess.state === 'Ejecutando' ? 'text-green-600 font-bold' : ''}>{selectedProcess.state}</span>
                         <span className="font-bold text-gray-600">Prioridad:</span> <span>{selectedProcess.priority}</span>
                         <span className="font-bold text-gray-600">Memoria:</span> <span>{selectedProcess.memory}</span>
-                        <span className="font-bold text-gray-600">PC (Prog. Counter):</span> <span className="font-mono">{selectedProcess.pc}</span>
+                        <span className="font-bold text-gray-600">PC:</span> <span className="font-mono">{selectedProcess.pc}</span>
                       </div>
-                      <div className="text-[9px] text-gray-500 italic mt-2 border-t border-gray-300 pt-1">* El planificador (Round Robin) cambia el estado cada 3s.</div>
                     </div>
                   ) : (
                     <div className="text-center text-gray-500 mt-4 text-[10px]">Selecciona un proceso</div>
@@ -782,45 +828,26 @@ function Explorer() {
           </div>
         )}
 
-        {/* VISTA 3: Documentos */}
-        {activeFolder === 'documentos' && (
-          <div className="p-3">
-            <div className="text-[12px] text-black mb-3 border-b border-[#808080] pb-1">Contenido de <b>Mis documentos</b></div>
-            <div className="text-[11px] text-gray-500 italic">Carpeta vacía.</div>
-          </div>
-        )}
-
-        {/* VISTA 4: Reproductor de Música (¡Dentro del explorador!) */}
+        {/* VISTA: Música */}
         {activeFolder === 'musica' && (
           <div className="flex flex-col h-full bg-[#C0C0C0] p-2">
-            {/* Pantalla LCD Retro */}
             <div className="bg-black border-t-[2px] border-l-[2px] border-t-[#808080] border-l-[#808080] border-b-[2px] border-r-[2px] border-b-white border-r-white p-1 mb-2 flex flex-col items-center">
               <div className="text-green-500 font-mono text-[9px]">CD AUDIO</div>
               <div className="text-green-500 font-mono text-[12px] truncate w-full text-center">{tracks[track].title}</div>
               <div className="text-green-600 font-mono text-[9px]">{fmt(progress)} / {fmt(tracks[track].duration)}</div>
             </div>
-
-            {/* Progreso */}
             <div className="w-full h-2 bg-[#808080] border-t border-l border-black mb-2 p-[1px]">
               <div className="h-full bg-[#000080]" style={{ width: `${(progress / tracks[track].duration) * 100}%` }} />
             </div>
-
-            {/* Botones */}
             <div className="flex justify-center gap-1 mb-2">
               <button onClick={() => setTrack((track - 1 + tracks.length) % tracks.length)} className="w-8 h-7 flex items-center justify-center bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] active:border-t-[#808080] active:border-l-[#808080] text-[10px]">⏮</button>
               <button onClick={togglePlay} className="w-10 h-7 flex items-center justify-center bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] active:border-t-[#808080] active:border-l-[#808080] text-[10px]">{playing ? '⏸' : '▶'}</button>
               <button onClick={() => setTrack((track + 1) % tracks.length)} className="w-8 h-7 flex items-center justify-center bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] active:border-t-[#808080] active:border-l-[#808080] text-[10px]">⏭</button>
               <button onClick={() => { setPlaying(false); setProgress(0); if(audioRef.current) audioRef.current.pause(); }} className="w-8 h-7 flex items-center justify-center bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] active:border-t-[#808080] active:border-l-[#808080] text-[10px]">⏹</button>
             </div>
-
-            {/* Lista de canciones */}
             <div className="flex-1 bg-white border-t-[2px] border-l-[2px] border-t-[#808080] border-l-[#808080] border-b-[2px] border-r-[2px] border-b-white border-r-white overflow-y-auto">
               {tracks.map((t, i) => (
-                <div 
-                  key={i} 
-                  onClick={() => { setTrack(i); if (!playing) togglePlay(); }}
-                  className={`px-2 py-1 text-[10px] cursor-pointer flex justify-between ${i === track ? 'bg-[#000080] text-white' : 'text-black hover:bg-gray-200'}`}
-                >
+                <div key={i} onClick={() => { setTrack(i); if (!playing) togglePlay(); }} className={`px-2 py-1 text-[10px] cursor-pointer flex justify-between ${i === track ? 'bg-[#000080] text-white' : 'text-black hover:bg-gray-200'}`}>
                   <span>{i + 1}. {t.title}</span>
                   <span>{fmt(t.duration)}</span>
                 </div>
