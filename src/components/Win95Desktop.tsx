@@ -471,6 +471,7 @@ function Calc() {
 function Explorer() {
   const [activeFolder, setActiveFolder] = useState<'mi-pc' | 'procesos' | 'documentos' | 'musica' | 'disco' | 'programas'>('mi-pc');
   
+  // --- ESTADOS MEJORADOS DE LOS PROCESOS ---
   interface Process {
     pid: number;
     name: string;
@@ -478,16 +479,24 @@ function Explorer() {
     priority: number;
     memory: string;
     pc: string;
+    waitTime: number; // NUEVO: Tiempo de espera
+    waitingFor?: string; // NUEVO: Recurso bloqueado
   }
 
   const [processes, setProcesses] = useState<Process[]>([
-    { pid: 1024, name: 'Editor.exe', state: 'Ejecutando', priority: 2, memory: '4 MB', pc: '0x004A' },
-    { pid: 2048, name: 'Musica.exe', state: 'Listo', priority: 1, memory: '8 MB', pc: '0x0012' },
-    { pid: 3072, name: 'Descarga.exe', state: 'Bloqueado', priority: 3, memory: '12 MB', pc: '0x00F1' },
+    { pid: 1024, name: 'Editor.exe', state: 'Ejecutando', priority: 2, memory: '4 MB', pc: '0x004A', waitTime: 0 },
+    { pid: 2048, name: 'Musica.exe', state: 'Listo', priority: 1, memory: '8 MB', pc: '0x0012', waitTime: 0 },
+    { pid: 3072, name: 'Descarga.exe', state: 'Bloqueado', priority: 3, memory: '12 MB', pc: '0x00F1', waitTime: 0, waitingFor: 'Esperando Mutex de Red' },
   ]);
+  
   const [selectedPid, setSelectedPid] = useState<number | null>(1024);
   const [isPaused, setIsPaused] = useState(false);
+  
+  // NUEVOS ESTADOS
+  const [algo, setAlgo] = useState<'RR' | 'FCFS'>('RR'); // Algoritmo
+  const [isSwitching, setIsSwitching] = useState(false); // Para animación de contexto
 
+  // --- ESTADOS DE LA MÚSICA ---
   const [playing, setPlaying] = useState(false);
   const [track, setTrack] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -526,40 +535,91 @@ function Explorer() {
     setPlaying(!playing);
   };
 
+  // --- MOTOR DEL SIMULADOR (Round Robin y FCFS) ---
   useEffect(() => {
     if (isPaused || activeFolder !== 'procesos') return;
+
     const interval = setInterval(() => {
       setProcesses(prev => {
-        const listos = prev.filter(p => p.state === 'Listo');
-        const ejecutando = prev.filter(p => p.state === 'Ejecutando');
-        if (ejecutando.length > 0) {
-          const current = ejecutando[0];
-          return prev.map(p => {
-            if (p.pid === current.pid) return { ...p, state: 'Listo' };
-            if (listos.length > 0 && p.pid === listos[0].pid) return { ...p, state: 'Ejecutando' };
-            return p;
-          });
-        }
-        return prev;
-      });
-    }, 3000);
-    return () => clearInterval(interval);
-  }, [isPaused, activeFolder]);
+        // 1. Aumentar el tiempo de espera a los procesos en "Listo"
+        let next = prev.map(p => p.state === 'Listo' ? { ...p, waitTime: p.waitTime + 1 } : p);
+        
+        const ejecutando = next.find(p => p.state === 'Ejecutando');
+        const listos = next.filter(p => p.state === 'Listo');
 
+        // 2. Lógica según el Algoritmo
+        if (algo === 'RR') {
+          // Round Robin: Cambio de contexto cada 3 segundos
+          if (ejecutando && listos.length > 0) {
+            setIsSwitching(true);
+            setTimeout(() => setIsSwitching(false), 800); // Animación visual
+
+            const nextPid = listos[0].pid;
+            next = next.map(p => {
+              if (p.pid === ejecutando.pid) return { ...p, state: 'Listo' };
+              if (p.pid === nextPid) return { ...p, state: 'Ejecutando' };
+              return p;
+            });
+          }
+        } else if (algo === 'FCFS') {
+          // FCFS: No cambia automáticamente. El usuario debe terminar la ráfaga.
+          // Solo actualizamos tiempos.
+        }
+
+        return next;
+      });
+    }, 3000); // El reloj del sistema avanza cada 3 segundos reales
+    
+    return () => clearInterval(interval);
+  }, [isPaused, activeFolder, algo]);
+
+  // --- ACCIONES ---
   const handleCreate = () => {
     const newPid = Math.floor(Math.random() * 9000) + 1000;
-    setProcesses([...processes, { pid: newPid, name: `App_${newPid}.exe`, state: 'Listo', priority: 2, memory: '2 MB', pc: '0x0000' }]);
+    const nombres = ['Chrome.exe', 'Spotify.exe', 'Word.exe', 'Excel.exe', 'WhatsApp.exe', 'Discord.exe', 'Zoom.exe', 'Steam.exe', 'Photoshop.exe'];
+    const name = nombres[Math.floor(Math.random() * nombres.length)];
+    
+    setProcesses([...processes, { 
+      pid: newPid, name, state: 'Listo', priority: 2, memory: '2 MB', pc: '0x0000', waitTime: 0 
+    }]);
     setSelectedPid(newPid);
   };
 
   const handleKill = () => {
     if (!selectedPid) return;
-    setProcesses(processes.map(p => p.pid === selectedPid ? { ...p, state: 'Terminado' } : p));
+    setProcesses(processes.map(p => p.pid === selectedPid ? { ...p, state: 'Terminado', waitingFor: undefined } : p));
+  };
+
+  const handleFinishBurst = () => {
+    // Botón para simular que el proceso actual terminó su ráfaga (Útil para FCFS)
+    setProcesses(prev => {
+      const ejecutando = prev.find(p => p.state === 'Ejecutando');
+      if (!ejecutando) return prev;
+      
+      const listos = prev.filter(p => p.state === 'Listo');
+      setIsSwitching(true);
+      setTimeout(() => setIsSwitching(false), 800);
+
+      return prev.map(p => {
+        // El que estaba ejecutando se termina
+        if (p.pid === ejecutando.pid) return { ...p, state: 'Terminado' };
+        // El primero de la lista toma la CPU
+        if (listos.length > 0 && p.pid === listos[0].pid) return { ...p, state: 'Ejecutando' };
+        return p;
+      });
+    });
+  };
+
+  const handleUnblock = () => {
+    // Botón para simular que el proceso bloqueado consiguió el recurso
+    if (!selectedPid) return;
+    setProcesses(processes.map(p => p.pid === selectedPid ? { ...p, state: 'Listo', waitingFor: undefined } : p));
   };
 
   const selectedProcess = processes.find(p => p.pid === selectedPid);
   const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
 
+  // Items del disco y programas (sin cambios)
   const diskItems = [
     { icon: '📁', name: 'WINDOWS', desc: 'Carpeta de sistema' },
     { icon: '📁', name: 'Archivos de programa', desc: 'Carpeta' },
@@ -567,7 +627,6 @@ function Explorer() {
     { icon: '⚙️', name: 'COMMAND.COM', desc: 'Intérprete de comandos' },
     { icon: '📄', name: 'CONFIG.SYS', desc: 'Archivo de configuración' },
   ];
-
   const programItems = [
     { icon: '📁', name: 'Accesorios', desc: 'Bloc de notas, Paint, Calc' },
     { icon: '🎵', name: 'Windows Media Player', desc: 'Reproductor' },
@@ -595,6 +654,7 @@ function Explorer() {
       {/* PANEL DERECHO */}
       <div className="flex-1 flex flex-col min-w-0 bg-white">
         
+        {/* ... (Vistas Mi PC, Disco, Programas, Documentos se mantienen igual) ... */}
         {activeFolder === 'mi-pc' && (
           <div className="p-3">
             <div className="text-[12px] text-black mb-3 border-b border-[#808080] pb-1">Contenido de <b>Mi PC</b></div>
@@ -642,70 +702,132 @@ function Explorer() {
           </div>
         )}
 
-        {/* MONITOR DE PROCESOS MEJORADO */}
+        {/* ======================================================== */}
+        {/* MONITOR DE PROCESOS ULTRA MEJORADO */}
+        {/* ======================================================== */}
         {activeFolder === 'procesos' && (
           <div className="flex flex-col h-full">
+            
+            {/* Barra de Herramientas del Monitor */}
+            <div className="bg-[#C0C0C0] border-b border-[#808080] p-1 flex items-center justify-between">
+              <div className="flex gap-2 items-center text-[10px]">
+                <span className="font-bold">Algoritmo:</span>
+                <select 
+                  value={algo} 
+                  onChange={(e) => setAlgo(e.target.value as 'RR' | 'FCFS')}
+                  className="border border-[#808080] bg-white px-1 py-0.5 outline-none"
+                >
+                  <option value="RR">Round Robin (Apropiativo)</option>
+                  <option value="FCFS">FCFS (No Apropiativo)</option>
+                </select>
+              </div>
+              <div className="text-[9px] font-bold text-blue-900 bg-blue-100 px-2 py-0.5 border border-blue-300">
+                Uso CPU: {isPaused ? '0%' : '12%'}
+              </div>
+            </div>
+
             <div className="flex-1 flex min-h-0">
               
-              {/* Tabla de procesos */}
+              {/* Tabla de procesos (Izquierda) */}
               <div className="w-1/2 border-r border-[#808080] flex flex-col bg-white">
-                <div className="bg-[#C0C0C0] px-2 py-1 text-[11px] font-bold border-b border-[#808080] flex justify-between">
-                  <span>Procesos Activos</span>
-                  <span className="text-[9px] font-normal text-blue-900">Uso CPU: {isPaused ? '0%' : '12%'}</span>
-                </div>
-                
                 <div className="flex justify-between px-2 py-0.5 bg-[#E0E0E0] border-b border-[#808080] text-[9px] font-bold text-gray-600">
-                  <span>Nombre</span>
-                  <span>Estado</span>
+                  <span className="w-1/2">Nombre / PID</span>
+                  <span className="w-1/4 text-center">Estado</span>
+                  <span className="w-1/4 text-right">Espera</span>
                 </div>
 
                 <div className="flex-1 overflow-y-auto">
                   {processes.map(p => (
                     <div key={p.pid} onClick={() => setSelectedPid(p.pid)} className={`flex items-center justify-between px-2 py-1 text-[11px] cursor-pointer border-b border-gray-100 ${selectedPid === p.pid ? 'bg-[#000080] text-white' : 'hover:bg-gray-100'}`}>
-                      <span className="truncate flex items-center gap-1">
-                        <span className="text-[10px]">{p.state === 'Ejecutando' ? '⚙️' : '📄'}</span>{p.name}
+                      <span className="truncate w-1/2 flex items-center gap-1">
+                        <span className="text-[10px]">{p.state === 'Ejecutando' ? '⚙️' : p.state === 'Bloqueado' ? '🔒' : '📄'}</span>
+                        <div className="flex flex-col leading-none">
+                          <span>{p.name}</span>
+                          <span className="text-[8px] opacity-70">PID: {p.pid}</span>
+                        </div>
                       </span>
-                      <span className={`px-1 rounded text-[9px] font-bold ${
-                        p.state === 'Ejecutando' ? 'bg-green-200 text-green-800' : 
-                        p.state === 'Listo' ? 'bg-blue-200 text-blue-800' : 
-                        p.state === 'Bloqueado' ? 'bg-red-200 text-red-800' : 'bg-gray-300 text-gray-600'
-                      }`}>
-                        {p.state}
+                      <span className="w-1/4 text-center">
+                        <span className={`px-1 rounded text-[9px] font-bold ${
+                          p.state === 'Ejecutando' ? 'bg-green-200 text-green-800' : 
+                          p.state === 'Listo' ? 'bg-blue-200 text-blue-800' : 
+                          p.state === 'Bloqueado' ? 'bg-red-200 text-red-800' : 'bg-gray-300 text-gray-600'
+                        }`}>
+                          {p.state}
+                        </span>
+                      </span>
+                      <span className="w-1/4 text-right font-mono text-[10px] font-bold text-orange-700">
+                        {p.waitTime}s
                       </span>
                     </div>
                   ))}
                 </div>
 
+                {/* Controles */}
                 <div className="p-1 bg-[#C0C0C0] border-t border-[#808080] flex flex-wrap gap-1">
-                  <button onClick={handleCreate} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[10px] active:border-t-[#808080] active:border-l-[#808080]">+ Nuevo</button>
-                  <button onClick={() => setIsPaused(!isPaused)} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[10px] active:border-t-[#808080] active:border-l-[#808080]">{isPaused ? '▶ Reanudar' : '⏸ Pausar'}</button>
-                  <button onClick={handleKill} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[10px] text-red-700 active:border-t-[#808080] active:border-l-[#808080]">✖ Matar</button>
+                  <button onClick={handleCreate} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[9px] active:border-t-[#808080] active:border-l-[#808080]" title="Crear proceso">+ Nuevo</button>
+                  <button onClick={() => setIsPaused(!isPaused)} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[9px] active:border-t-[#808080] active:border-l-[#808080]">{isPaused ? '▶' : '⏸'}</button>
+                  <button onClick={handleKill} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[9px] text-red-700 active:border-t-[#808080] active:border-l-[#808080]">✖ Matar</button>
+                  
+                  {/* Botones especiales para simular otros comportamientos */}
+                  <button onClick={handleFinishBurst} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[9px] active:border-t-[#808080] active:border-l-[#808080]" title="Simula que el proceso terminó su ráfaga (FCFS)">Terminar Ráfaga</button>
+                  <button onClick={handleUnblock} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[9px] active:border-t-[#808080] active:border-l-[#808080]" title="Simula que el recurso bloqueado ya está libre">Desbloquear</button>
                 </div>
               </div>
 
-              {/* PCB */}
-              <div className="w-1/2 flex flex-col bg-[#F0F0F0]">
+              {/* Panel del PCB (Derecha) */}
+              <div className="w-1/2 flex flex-col bg-[#F0F0F0] relative">
                 <div className="bg-[#C0C0C0] px-2 py-1 text-[11px] font-bold border-b border-[#808080]">Bloque de Control (PCB)</div>
-                <div className="p-2 text-[11px] overflow-y-auto">
+                
+                {/* Animación de Cambio de Contexto */}
+                {isSwitching && (
+                  <div className="absolute inset-0 bg-yellow-100/90 z-10 flex flex-col items-center justify-center font-bold text-blue-900 border-l-4 border-yellow-500">
+                    <span className="text-2xl mb-1">💾</span>
+                    <span className="text-[12px]">Guardando Contexto...</span>
+                    <span className="text-[10px] font-normal">Restaurando registros de la CPU</span>
+                  </div>
+                )}
+
+                <div className="p-2 text-[11px] overflow-y-auto flex-1">
                   {selectedProcess ? (
                     <div className="border-2 border-[#808080] p-2 bg-white shadow-[2px_2px_0_rgba(0,0,0,0.2)]">
                       <div className="font-bold border-b border-[#808080] pb-1 mb-2 flex justify-between items-center">
                         <span>{selectedProcess.name}</span>
                         <span className="text-[9px] bg-gray-200 px-1 rounded text-black">PID: {selectedProcess.pid}</span>
                       </div>
+                      
                       <div className="grid grid-cols-2 gap-y-1.5 mb-3">
                         <span className="font-bold text-gray-500">Estado:</span> 
-                        <span className="font-bold" style={{ color: selectedProcess.state === 'Ejecutando' ? '#16a34a' : selectedProcess.state === 'Bloqueado' ? '#dc2626' : '#2563eb' }}>{selectedProcess.state}</span>
+                        <span className="font-bold" style={{ color: selectedProcess.state === 'Ejecutando' ? '#16a34a' : selectedProcess.state === 'Bloqueado' ? '#dc2626' : '#2563eb' }}>
+                          {selectedProcess.state}
+                        </span>
+                        
+                        <span className="font-bold text-gray-500">T. Espera:</span> 
+                        <span className="font-mono text-orange-700 font-bold">{selectedProcess.waitTime} segs</span>
+                        
                         <span className="font-bold text-gray-500">Prioridad:</span> <span>{selectedProcess.priority}</span>
                         <span className="font-bold text-gray-500">Memoria:</span> <span>{selectedProcess.memory}</span>
                         <span className="font-bold text-gray-500">PC:</span> <span className="font-mono text-[10px]">{selectedProcess.pc}</span>
                       </div>
+
+                      {/* Recurso Bloqueado */}
+                      {selectedProcess.state === 'Bloqueado' && (
+                        <div className="mb-3 p-1.5 bg-red-50 border border-red-200">
+                          <div className="text-[9px] text-red-700 font-bold uppercase mb-0.5">Recurso Bloqueado</div>
+                          <div className="text-[10px] text-red-900 font-mono">{selectedProcess.waitingFor || 'Esperando E/S'}</div>
+                        </div>
+                      )}
+
+                      {/* Barra de memoria */}
                       <div className="mb-3">
                         <div className="flex justify-between text-[9px] text-gray-500 mb-0.5"><span>Uso de Memoria</span><span>45%</span></div>
                         <div className="w-full h-2 bg-gray-300 border border-gray-400 p-[1px]"><div className="h-full bg-blue-600 w-[45%]"></div></div>
                       </div>
+                      
                       <div className="text-[9px] text-gray-500 italic mt-2 border-t border-gray-300 pt-1 bg-yellow-50 p-1 border-l-2 border-yellow-400">
-                        {selectedProcess.state === 'Ejecutando' ? "* Este proceso tiene la CPU. El planificador se lo cederá a otro en 3s." : "* Este proceso está en cola esperando su turno para usar el procesador."}
+                        {selectedProcess.state === 'Ejecutando' && "* Este proceso tiene la CPU. El planificador se lo cederá a otro pronto."}
+                        {selectedProcess.state === 'Listo' && "* Este proceso está en la cola de listos esperando su turno."}
+                        {selectedProcess.state === 'Bloqueado' && "* Este proceso no puede usar la CPU hasta que el recurso se libere."}
+                        {selectedProcess.state === 'Terminado' && "* Este proceso ha finalizado. Sus recursos serán liberados."}
                       </div>
                     </div>
                   ) : (
@@ -717,10 +839,12 @@ function Explorer() {
             </div>
           </div>
         )}
+        {/* ======================================================== */}
 
         {activeFolder === 'musica' && (
           <div className="flex flex-col h-full bg-[#C0C0C0] p-2">
-            <div className="bg-black border-t-[2px] border-l-[2px] border-t-[#808080] border-l-[#808080] border-b-[2px] border-r-[2px] border-b-white border-r-white p-1 mb-2 flex flex-col items-center">
+             {/* Reproductor ... (igual que antes) */}
+             <div className="bg-black border-t-[2px] border-l-[2px] border-t-[#808080] border-l-[#808080] border-b-[2px] border-r-[2px] border-b-white border-r-white p-1 mb-2 flex flex-col items-center">
               <div className="text-green-500 font-mono text-[9px]">CD AUDIO</div>
               <div className="text-green-500 font-mono text-[12px] truncate w-full text-center">{tracks[track].title}</div>
               <div className="text-green-600 font-mono text-[9px]">{fmt(progress)} / {fmt(tracks[track].duration)}</div>
