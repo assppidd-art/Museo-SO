@@ -431,11 +431,12 @@ function MusicApp() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // 🎵 Lista de canciones del Móvil
+   // 🎵 Lista de canciones unificada con Windows
   const tracks = [
-    { title: 'Música Móvil 1', artist: 'Artista 1', file: '/movil-musica1.mpeg', duration: 225 },
-    { title: 'Música Móvil 2', artist: 'Artista 2', file: '/movil-musica2.mpeg', duration: 250 },
-    { title: 'Música Móvil 3', artist: 'Artista 3', file: '/movil-musica3.mpeg', duration: 200 },
-    { title: 'Música Móvil 4', artist: 'Artista 4', file: '/movil-musica4.mpeg', duration: 210 },
+    { title: 'Música Windows 1', artist: 'Artista 1', file: '/xp-musica1.mpeg', duration: 225 },
+    { title: 'Música Windows 2', artist: 'Artista 2', file: '/xp-musica2.mpeg', duration: 250 },
+    { title: 'Música Windows 3', artist: 'Artista 3', file: '/xp-musica3.mpeg', duration: 200 },
+    { title: 'Música Windows 4', artist: 'Artista 4', file: '/xp-musica4.mpeg', duration: 210 },
   ];
 
   useEffect(() => {
