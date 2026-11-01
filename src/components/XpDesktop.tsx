@@ -20,7 +20,7 @@ let wSeq = 0;
 const APP_META: Record<AppId, { title: string; w: number; h: number }> = {
   browser: { title: 'Internet Explorer', w: 460, h: 340 },
   player: { title: 'Reproductor de Windows Media', w: 340, h: 240 },
-  documents: { title: 'Mis documentos', w: 360, h: 240 },
+  documents: { title: 'Mis documentos', w: 500, h: 360 },
 };
 
 export default function XpDesktop() {
