@@ -20,7 +20,7 @@ let wSeq = 0;
 const APP_META: Record<AppId, { title: string; w: number; h: number }> = {
   browser: { title: 'Internet Explorer', w: 460, h: 340 },
   player: { title: 'Reproductor de Windows Media', w: 340, h: 240 },
-  documents: { title: 'Mis documentos', w: 500, h: 360 },
+  documents: { title: 'Mis documentos', w: 520, h: 380 }, // Un poco más grande para la nueva interfaz
 };
 
 export default function XpDesktop() {
@@ -29,7 +29,6 @@ export default function XpDesktop() {
   const dragRef = useRef<{ id: string; offX: number; offY: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // 🔊 Función para reproducir el sonido de clic de Windows XP
   const playXpClick = useCallback(() => {
     try {
       const audio = new Audio('/xp-click.mp3');
@@ -38,7 +37,6 @@ export default function XpDesktop() {
       
       if (playPromise !== undefined) {
         playPromise.catch((error) => {
-          console.log('Error de audio:', error);
           const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
@@ -163,6 +161,7 @@ export default function XpDesktop() {
           <XpWindow
             key={win.id}
             win={win}
+            openApp={openApp} // Pasamos openApp a la ventana
             onTitleDown={onTitleDown}
             onClose={() => { playXpClick(); closeWin(win.id); }}
             onMin={() => { playXpClick(); toggleMin(win.id); }}
@@ -209,11 +208,13 @@ function DesktopIcon({ emoji, label, onOpen }: { emoji: string; label: string; o
 
 function XpWindow({
   win,
+  openApp, // Recibimos openApp
   onTitleDown,
   onClose,
   onMin,
 }: {
   win: WinState;
+  openApp: (appId: AppId) => void; // Tipado
   onTitleDown: (e: React.PointerEvent, w: WinState) => void;
   onClose: () => void;
   onMin: () => void;
@@ -252,7 +253,7 @@ function XpWindow({
       <div className="flex-1 overflow-hidden">
         {win.appId === 'browser' && <Browser />}
         {win.appId === 'player' && <MediaPlayer />}
-        {win.appId === 'documents' && <Documents />}
+        {win.appId === 'documents' && <Documents openApp={openApp} />} {/* Pasamos openApp */}
       </div>
     </div>
   );
@@ -461,7 +462,6 @@ function MediaPlayer() {
   const [track, setTrack] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // 🎵 Lista de canciones unificada con Windows 95
   const tracks = [
     { title: 'Auto Rojo', artist: 'Vilma Palma e Vampiros', file: '/xp-musica1.mpeg', time: '3:45' },
     { title: 'Avispas', artist: 'Juan Luis Guerra', file: '/xp-musica2.mpeg', time: '4:10' },
@@ -595,41 +595,219 @@ function formatTime(p: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-// ---------- Documents ----------
+// ---------- EXPLORADOR DE DOCUMENTOS MEJORADO ----------
 
-function Documents() {
-  const items = [
-    { icon: '📄', name: 'Curriculum.doc', desc: 'Documento de Word' },
-    { icon: '📊', name: 'Presupuesto.xls', desc: 'Hoja de cálculo' },
-    { icon: '🖼️', name: 'Foto vacaciones.jpg', desc: 'Imagen JPEG' },
-    { icon: '🎵', name: 'Playlist.m3u', desc: 'Lista de reproducción' },
-    { icon: '📁', name: 'Trabajo', desc: 'Carpeta' },
+function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
+  const [view, setView] = useState<'home' | 'mi-pc' | 'favoritos' | 'procesos' | 'trabajo'>('home');
+  const [previewFile, setPreviewFile] = useState<string | null>(null);
+
+  // --- ESTADOS DE LOS PROCESOS (Mini Monitor) ---
+  interface Process {
+    pid: number; name: string; state: 'Ejecutando' | 'Listo' | 'Bloqueado' | 'Terminado'; priority: number;
+  }
+  const [processes, setProcesses] = useState<Process[]>([
+    { pid: 1024, name: 'Explorer.exe', state: 'Ejecutando', priority: 1 },
+    { pid: 2048, name: 'MediaPlayer.exe', state: 'Listo', priority: 2 },
+    { pid: 3072, name: 'Antivirus.exe', state: 'Bloqueado', priority: 3 },
+  ]);
+
+  // Simulador de Cambio de Contexto (Round Robin)
+  useEffect(() => {
+    if (view !== 'procesos') return;
+    const interval = setInterval(() => {
+      setProcesses(prev => {
+        const listos = prev.filter(p => p.state === 'Listo');
+        const ejecutando = prev.filter(p => p.state === 'Ejecutando');
+        if (ejecutando.length > 0 && listos.length > 0) {
+          const current = ejecutando[0];
+          const next = listos[0];
+          return prev.map(p => {
+            if (p.pid === current.pid) return { ...p, state: 'Listo' };
+            if (p.pid === next.pid) return { ...p, state: 'Ejecutando' };
+            return p;
+          });
+        }
+        return prev;
+      });
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [view]);
+
+  const itemsHome = [
+    { icon: '📄', name: 'Curriculum.doc', desc: 'Documento de Word', type: 'word' },
+    { icon: '📊', name: 'Presupuesto.xls', desc: 'Hoja de cálculo', type: 'excel' },
+    { icon: '🖼️', name: 'Foto vacaciones.jpg', desc: 'Imagen JPEG', type: 'image' },
+    { icon: '🎵', name: 'Playlist.m3u', desc: 'Lista de reproducción', type: 'audio' },
+    { icon: '📁', name: 'Trabajo', desc: 'Carpeta', type: 'folder' },
   ];
+
+  const itemsTrabajo = [
+    { icon: '📄', name: 'Informe_Final.docx', desc: 'Documento de Word', type: 'word' },
+    { icon: '📊', name: 'Gastos_2024.xls', desc: 'Hoja de cálculo', type: 'excel' },
+    { icon: '📁', name: '..', desc: 'Volver atrás', type: 'back' },
+  ];
+
+  const itemsMiPC = [
+    { icon: '💾', name: 'Disco Local (C:)', desc: 'Sistema', type: 'folder' },
+    { icon: '💿', name: 'Unidad de DVD (D:)', desc: 'Vacía', type: 'folder' },
+    { icon: '🖨️', name: 'Impresora', desc: 'Lista', type: 'folder' },
+  ];
+
+  const currentItems = view === 'home' ? itemsHome : view === 'trabajo' ? itemsTrabajo : view === 'mi-pc' ? itemsMiPC : [];
+
+  const handleFileClick = (file: any) => {
+    if (file.type === 'folder') {
+      if (file.name === 'Trabajo') setView('trabajo');
+      return;
+    }
+    if (file.type === 'back') {
+      setView('home');
+      return;
+    }
+    if (file.type === 'audio') {
+      openApp('player'); // ¡Abre el reproductor de música!
+      return;
+    }
+    setPreviewFile(file.type); // Muestra previsualización
+  };
+
   return (
-    <div className="flex h-full">
-      <div className="w-[120px] p-2 text-[11px] text-black bg-[#ECE9D8] border-r border-gray-400">
-        <div className="font-bold mb-2 text-[#003399]">Tareas</div>
-        <div className="space-y-1 leading-snug">
-          <div>📁 Mis documentos</div>
-          <div>🖥️ Mi PC</div>
-          <div>🌐 Favoritos</div>
+    <div className="flex h-full bg-white text-black" style={{ fontFamily: 'Tahoma, "Segoe UI", sans-serif' }}>
+      
+      {/* SIDEBAR IZQUIERDO (Tareas) */}
+      <div className="w-[140px] p-2 bg-gradient-to-b from-[#7BA4E0] to-[#5A8ED6] text-white flex flex-col text-[11px]">
+        <div className="font-bold mb-3 px-1 text-[12px]">Tareas</div>
+        
+        <div className="bg-white/20 rounded p-1 mb-3 space-y-1">
+          <button onClick={() => { setView('home'); setPreviewFile(null); }} className={`w-full text-left px-1 py-0.5 hover:bg-white/30 rounded ${view === 'home' ? 'bg-white/40 font-bold' : ''}`}>📁 Mis documentos</button>
+          <button onClick={() => { setView('mi-pc'); setPreviewFile(null); }} className={`w-full text-left px-1 py-0.5 hover:bg-white/30 rounded ${view === 'mi-pc' ? 'bg-white/40 font-bold' : ''}`}>🖥️ Mi PC</button>
+          <button onClick={() => { setView('favoritos'); setPreviewFile(null); }} className={`w-full text-left px-1 py-0.5 hover:bg-white/30 rounded ${view === 'favoritos' ? 'bg-white/40 font-bold' : ''}`}>🌐 Favoritos</button>
+        </div>
+
+        <div className="bg-white/20 rounded p-1 mb-3">
+          <div className="font-bold px-1 mb-1">Tareas de archivo</div>
+          <div className="text-[10px] px-1 opacity-80 leading-tight">Haz clic en un archivo para abrirlo.</div>
+        </div>
+
+        <div className="bg-white/20 rounded p-1 mt-auto border border-white/30">
+          <button onClick={() => { setView('procesos'); setPreviewFile(null); }} className={`w-full text-left px-1 py-1 hover:bg-white/30 rounded font-bold flex items-center gap-1 ${view === 'procesos' ? 'bg-white/40' : ''}`}>
+            ⚙️ Monitor de Procesos
+          </button>
         </div>
       </div>
-      <div className="flex-1 p-3 bg-white overflow-y-auto">
-        <div className="text-[12px] text-gray-600 border-b border-gray-300 pb-1 mb-2">
-          Mis documentos
+
+      {/* CONTENIDO PRINCIPAL */}
+      <div className="flex-1 flex flex-col bg-white overflow-hidden">
+        
+        {/* Barra superior de ruta */}
+        <div className="bg-[#ECE9D8] border-b border-gray-400 px-2 py-1 flex items-center gap-2 text-[11px]">
+          <span className="font-bold text-[#003399]">📍 {view === 'home' ? 'Mis documentos' : view === 'trabajo' ? 'Trabajo' : view === 'mi-pc' ? 'Mi PC' : view === 'procesos' ? 'Administrador de Tareas' : 'Favoritos'}</span>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          {items.map((it) => (
-            <div key={it.name} className="flex items-center gap-2 p-1.5 hover:bg-blue-50 rounded">
-              <span className="text-2xl">{it.icon}</span>
-              <div className="leading-tight">
-                <div className="text-[12px] text-black">{it.name}</div>
-                <div className="text-[10px] text-gray-500">{it.desc}</div>
-              </div>
+
+        {/* VISTA: PROCESOS */}
+        {view === 'procesos' && (
+          <div className="p-2 flex-1 flex flex-col bg-[#F0F0F0]">
+            <div className="text-[11px] font-bold text-blue-900 mb-2 border-b border-gray-400 pb-1">Administrador de Tareas (Simulación Round Robin)</div>
+            <div className="bg-white border border-gray-400 flex-1 overflow-y-auto">
+              <table className="w-full text-[10px] text-left border-collapse">
+                <thead className="bg-[#ECE9D8] border-b border-gray-400 sticky top-0">
+                  <tr>
+                    <th className="p-1 border-r border-gray-300">Nombre de imagen</th>
+                    <th className="p-1 border-r border-gray-300">PID</th>
+                    <th className="p-1 border-r border-gray-300">Estado</th>
+                    <th className="p-1">Prioridad</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {processes.map(p => (
+                    <tr key={p.pid} className="border-b border-gray-200 hover:bg-blue-50">
+                      <td className="p-1 border-r border-gray-200 flex items-center gap-1">
+                        <span>{p.state === 'Ejecutando' ? '⚙️' : '📄'}</span> {p.name}
+                      </td>
+                      <td className="p-1 border-r border-gray-200 text-gray-500">{p.pid}</td>
+                      <td className="p-1 border-r border-gray-200">
+                        <span className={`px-1 rounded text-white font-bold text-[9px] ${p.state === 'Ejecutando' ? 'bg-green-600' : p.state === 'Listo' ? 'bg-blue-600' : 'bg-red-600'}`}>
+                          {p.state}
+                        </span>
+                      </td>
+                      <td className="p-1">{p.priority}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ))}
-        </div>
+            <div className="text-[9px] text-gray-500 mt-1 italic">* El planificador cambia la CPU de proceso cada 3s (Cambio de Contexto).</div>
+          </div>
+        )}
+
+        {/* VISTA: PREVISUALIZACIÓN DE ARCHIVO (Word, Excel, Imagen) */}
+        {previewFile && (
+          <div className="flex-1 flex flex-col bg-[#808080] p-3">
+            <div className="bg-white flex-1 shadow-lg flex flex-col items-center justify-center overflow-hidden relative">
+              <button onClick={() => setPreviewFile(null)} className="absolute top-2 right-2 bg-red-600 text-white rounded px-2 py-0.5 text-[10px] font-bold hover:bg-red-700">✕ Cerrar</button>
+              
+              {previewFile === 'word' && (
+                <div className="w-[80%] h-[90%] border border-gray-300 shadow-sm p-4 bg-white text-left flex flex-col">
+                  <h1 className="text-lg font-bold border-b border-black mb-2">Currículum Vitae</h1>
+                  <p className="text-[10px] mb-2"><b>Nombre:</b> Diego Barrera Requintista</p>
+                  <p className="text-[10px] mb-2"><b>Experiencia:</b> Estudiante de Ingeniería de Sistemas.</p>
+                  <p className="text-[10px] text-gray-500 italic mt-auto">Documento simulado. WordPad no está instalado.</p>
+                </div>
+              )}
+
+              {previewFile === 'excel' && (
+                <div className="w-[90%] h-[90%] bg-white overflow-hidden flex flex-col text-[10px]">
+                  <div className="bg-gray-200 border-b border-gray-400 p-1 font-bold">Presupuesto Mensual</div>
+                  <table className="w-full border-collapse">
+                    <tr className="bg-gray-100">
+                      <th className="border border-gray-300 p-1">Concepto</th>
+                      <th className="border border-gray-300 p-1">Ingreso</th>
+                      <th className="border border-gray-300 p-1">Egreso</th>
+                    </tr>
+                    <tr><td className="border border-gray-300 p-1">Salario</td><td className="border border-gray-300 p-1 text-green-600">$500</td><td className="border border-gray-300 p-1"></td></tr>
+                    <tr><td className="border border-gray-300 p-1">Comida</td><td className="border border-gray-300 p-1"></td><td className="border border-gray-300 p-1 text-red-600">$150</td></tr>
+                    <tr><td className="border border-gray-300 p-1">Internet</td><td className="border border-gray-300 p-1"></td><td className="border border-gray-300 p-1 text-red-600">$50</td></tr>
+                    <tr className="bg-gray-100 font-bold"><td className="border border-gray-300 p-1">Total</td><td className="border border-gray-300 p-1">$500</td><td className="border border-gray-300 p-1">$200</td></tr>
+                  </table>
+                </div>
+              )}
+
+              {previewFile === 'image' && (
+                <div className="w-[90%] h-[90%] rounded border-4 border-gray-400 overflow-hidden relative">
+                  <div className="w-full h-full bg-gradient-to-b from-blue-400 via-green-300 to-green-500 flex flex-col items-center justify-center">
+                    <span className="text-5xl">🏖️</span>
+                    <span className="text-white font-bold mt-2 drop-shadow-md">Foto vacaciones.jpg</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* VISTA: LISTA DE ARCHIVOS (Normal) */}
+        {!previewFile && view !== 'procesos' && (
+          <div className="flex-1 p-3 overflow-y-auto">
+            <div className="grid grid-cols-2 gap-4">
+              {currentItems.map((it) => (
+                <div 
+                  key={it.name} 
+                  onClick={() => handleFileClick(it)}
+                  className="flex items-center gap-2 p-1.5 hover:bg-[#316AC5] hover:text-white rounded cursor-pointer group"
+                >
+                  <span className="text-3xl drop-shadow-sm">{it.icon}</span>
+                  <div className="leading-tight">
+                    <div className="text-[12px]">{it.name}</div>
+                    <div className="text-[10px] opacity-70 group-hover:opacity-90">{it.desc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {currentItems.length === 0 && (
+              <div className="text-center text-gray-400 mt-10 text-[12px]">Esta carpeta está vacía.</div>
+            )}
+          </div>
+        )}
+
       </div>
     </div>
   );
