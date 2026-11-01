@@ -407,10 +407,10 @@ function Browser() {
         <input
           value={urlInput}
           onChange={(e) => setUrlInput(e.target.value)}
-          className="flex-1 px-2 py-0.5 text-[12px] border border-gray-400 bg-white outline-none"
+          className="flex-1 px-2 py-0.5 text-[12px] text-black border border-gray-400 bg-white outline-none"
           spellCheck={false}
         />
-        <button type="submit" className="px-2 py-0.5 text-[11px] bg-[#ECE9D8] border border-gray-400 rounded">Ir</button>
+        <button type="submit" className="px-2 py-0.5 text-[11px] text-black bg-[#ECE9D8] border border-gray-400 rounded">Ir</button>
       </form>
       <div className="flex-1 overflow-y-auto bg-white relative">
         {loading && (
@@ -461,12 +461,12 @@ function MediaPlayer() {
   const [track, setTrack] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // 🎵 Lista de canciones de XP
+  // 🎵 Lista de canciones unificada con Windows 95
   const tracks = [
-    { title: 'Música XP 1', artist: 'Artista 1', file: '/xp-musica1.mpeg', time: '3:45' },
-    { title: 'Música XP 2', artist: 'Artista 2', file: '/xp-musica2.mpeg', time: '4:10' },
-    { title: 'Música XP 3', artist: 'Artista 3', file: '/xp-musica3.mpeg', time: '3:20' },
-    { title: 'Música XP 4', artist: 'Artista 4', file: '/xp-musica4.mpeg', time: '2:50' },
+    { title: 'Auto Rojo', artist: 'Vilma Palma e Vampiros', file: '/xp-musica1.mpeg', time: '3:45' },
+    { title: 'Avispas', artist: 'Juan Luis Guerra', file: '/xp-musica2.mpeg', time: '4:10' },
+    { title: 'Amor Mio', artist: 'Diego Barrera Requintista, Los Miranda', file: '/xp-musica3.mpeg', time: '3:20' },
+    { title: 'Obsessica', artist: 'Malcolm Todd', file: '/xp-musica4.mpeg', time: '2:50' },
   ];
 
   useEffect(() => {
