@@ -407,15 +407,24 @@ function Calc() {
   const [acc, setAcc] = useState<number | null>(null);
   const [op, setOp] = useState<string | null>(null);
   const [fresh, setFresh] = useState(true);
+  const [expression, setExpression] = useState('');
 
   const inputDigit = (d: string) => {
-    if (fresh) { setDisplay(d); setFresh(false); }
-    else setDisplay(display === '0' ? d : display + d);
+    if (fresh) {
+      setDisplay(d);
+      setFresh(false);
+    } else {
+      setDisplay(display === '0' ? d : display + d);
+    }
   };
 
   const inputDot = () => {
-    if (fresh) { setDisplay('0.'); setFresh(false); }
-    else if (!display.includes('.')) setDisplay(display + '.');
+    if (fresh) {
+      setDisplay('0.');
+      setFresh(false);
+    } else if (!display.includes('.')) {
+      setDisplay(display + '.');
+    }
   };
 
   const compute = (a: number, b: number, o: string): number => {
@@ -430,12 +439,22 @@ function Calc() {
 
   const applyOp = (o: string) => {
     const cur = parseFloat(display);
-    if (acc === null) setAcc(cur);
-    else if (op && !fresh) { 
-      const r = compute(acc, cur, op); 
-      setAcc(r); 
-      setDisplay(String(r)); 
+    let newAcc: number;
+
+    if (acc === null) {
+      newAcc = cur;
+      setExpression(`${cur} ${o}`);
+    } else if (op && !fresh) {
+      // Encadenar operaciones: 10 + 5 + ...
+      newAcc = compute(acc, cur, op);
+      setExpression(`${acc} ${op} ${cur} ${o}`);
+      setDisplay(isNaN(newAcc) ? 'Error' : String(newAcc));
+    } else {
+      newAcc = acc;
+      setExpression(`${acc} ${o}`);
     }
+
+    setAcc(newAcc);
     setOp(o);
     setFresh(true);
   };
@@ -444,19 +463,41 @@ function Calc() {
     if (op === null || acc === null) return;
     const cur = parseFloat(display);
     const r = compute(acc, cur, op);
+    setExpression(`${acc} ${op} ${cur} =`);
     setDisplay(isNaN(r) ? 'Error' : String(r));
     setAcc(null);
     setOp(null);
     setFresh(true);
   };
 
-  const clear = () => { setDisplay('0'); setAcc(null); setOp(null); setFresh(true); };
-  const clearEntry = () => { setDisplay('0'); setFresh(true); };
+  const clear = () => {
+    setDisplay('0');
+    setAcc(null);
+    setOp(null);
+    setFresh(true);
+    setExpression('');
+  };
+
+  const clearEntry = () => {
+    setDisplay('0');
+    setFresh(true);
+  };
+
+  const backspace = () => {
+    if (fresh) return;
+    if (display.length > 1) setDisplay(display.slice(0, -1));
+    else { setDisplay('0'); setFresh(true); }
+  };
+
   const sign = () => setDisplay(String(parseFloat(display) * -1));
-  const sqrt = () => setDisplay(String(Math.sqrt(parseFloat(display))));
+  const sqrt = () => {
+    const v = parseFloat(display);
+    setExpression(`√(${display})`);
+    setDisplay(String(Math.sqrt(v)));
+    setFresh(true);
+  };
   const percent = () => setDisplay(String(parseFloat(display) / 100));
 
-  // Estilo clásico de botón Win95 (efecto 3D)
   const btnClass = "flex items-center justify-center text-[13px] font-bold text-black border-t-[2px] border-l-[2px] border-t-white border-l-white border-b-[2px] border-r-[2px] border-b-[#808080] border-r-[#808080] bg-[#C0C0C0] active:border-t-[#808080] active:border-l-[#808080] active:border-b-white active:border-r-white active:bg-[#A0A0A0] select-none cursor-pointer";
   const btnRed = "flex items-center justify-center text-[13px] font-bold text-red-600 border-t-[2px] border-l-[2px] border-t-white border-l-white border-b-[2px] border-r-[2px] border-b-[#808080] border-r-[#808080] bg-[#C0C0C0] active:border-t-[#808080] active:border-l-[#808080] active:border-b-white active:border-r-white active:bg-[#A0A0A0] select-none cursor-pointer";
 
@@ -469,9 +510,14 @@ function Calc() {
         <span className="hover:bg-[#000080] hover:text-white px-1 cursor-default">Ayuda</span>
       </div>
 
-      {/* Pantalla de la calculadora */}
-      <div className="w-full h-[34px] bg-white border-t-[2px] border-l-[2px] border-t-[#808080] border-l-[#808080] border-b-[2px] border-r-[2px] border-b-white border-r-white mb-2 flex items-center justify-end px-2">
-        <span className="text-[16px] font-bold text-black tracking-wider">{display}</span>
+      {/* Pantalla de la calculadora (2 líneas) */}
+      <div className="w-full bg-white border-t-[2px] border-l-[2px] border-t-[#808080] border-l-[#808080] border-b-[2px] border-r-[2px] border-b-white border-r-white mb-2 flex flex-col items-end justify-end px-2 py-1 min-h-[48px]">
+        <span className="text-[9px] text-gray-600 leading-tight h-3 self-end text-right truncate max-w-full">
+          {expression || '\u00A0'}
+        </span>
+        <span className="text-[16px] font-bold text-black tracking-wider leading-tight">
+          {display}
+        </span>
       </div>
 
       {/* Teclado de la calculadora */}
@@ -479,7 +525,7 @@ function Calc() {
         {/* Fila 1 */}
         <button className={btnRed} onClick={clear}>C</button>
         <button className={btnClass} onClick={clearEntry}>CE</button>
-        <button className={btnClass} onClick={() => {}}>←</button>
+        <button className={btnClass} onClick={backspace}>←</button>
         <button className={btnClass} onClick={() => applyOp('/')}>/</button>
         <button className={btnClass} onClick={sqrt}>sqrt</button>
 
@@ -495,21 +541,14 @@ function Calc() {
         <button className={btnClass} onClick={() => inputDigit('5')}>5</button>
         <button className={btnClass} onClick={() => inputDigit('6')}>6</button>
         <button className={btnClass} onClick={() => applyOp('-')}>-</button>
-        <button className={btnClass} onClick={() => setDisplay('1/' + display)}>1/x</button>
+        <button className={btnClass} onClick={() => { setExpression(`1/(${display})`); setDisplay(String(1 / parseFloat(display))); setFresh(true); }}>1/x</button>
 
         {/* Fila 4 */}
         <button className={btnClass} onClick={() => inputDigit('1')}>1</button>
         <button className={btnClass} onClick={() => inputDigit('2')}>2</button>
         <button className={btnClass} onClick={() => inputDigit('3')}>3</button>
         <button className={btnClass} onClick={() => applyOp('+')}>+</button>
-        
-        {/* El botón "=" ocupa dos filas de alto */}
-        <button 
-          className={`row-span-2 ${btnClass}`} 
-          onClick={equals}
-        >
-          =
-        </button>
+        <button className={`row-span-2 ${btnClass}`} onClick={equals}>=</button>
 
         {/* Fila 5 */}
         <button className={`col-span-2 ${btnClass}`} onClick={() => inputDigit('0')}>0</button>
