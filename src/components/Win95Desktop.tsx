@@ -26,8 +26,9 @@ function playWin95Click() {
 const APP_META: Record<AppId, { title: string; w: number; h: number }> = {
   notepad: { title: 'Bloc de notas - Sin título', w: 360, h: 260 },
   paint: { title: 'Paint - Sin título', w: 380, h: 300 },
-  calc: { title: 'Calculadora', w: 250, h: 320 }, // Un poco más ancha y alta para que quepa
+  calc: { title: 'Calculadora', w: 250, h: 320 },
   explorer: { title: 'Explorador - C:\\', w: 550, h: 360 },
+  media: { title: 'Reproductor Multimedia', w: 320, h: 340 },
 };
 
 export default function Win95Desktop() {
