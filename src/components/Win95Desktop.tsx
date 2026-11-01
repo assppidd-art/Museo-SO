@@ -560,32 +560,146 @@ function Calc() {
 }
 
 function Explorer() {
-  const items = [
-    { icon: '💾', name: 'C:\\', desc: 'Disco local' },
-    { icon: '📂', name: 'Mis documentos', desc: 'Carpeta' },
-    { icon: '📁', name: 'Archivos de programa', desc: 'Carpeta' },
-    { icon: '🎵', name: 'Mis música', desc: 'Carpeta' },
-  ];
+  interface Process {
+    pid: number;
+    name: string;
+    state: 'Ejecutando' | 'Listo' | 'Bloqueado' | 'Terminado';
+    priority: number;
+    memory: string;
+    pc: string;
+  }
+
+  const [processes, setProcesses] = useState<Process[]>([
+    { pid: 1024, name: 'Editor.exe', state: 'Ejecutando', priority: 2, memory: '4 MB', pc: '0x004A' },
+    { pid: 2048, name: 'Musica.exe', state: 'Listo', priority: 1, memory: '8 MB', pc: '0x0012' },
+    { pid: 3072, name: 'Descarga.exe', state: 'Bloqueado', priority: 3, memory: '12 MB', pc: '0x00F1' },
+  ]);
+  const [selectedPid, setSelectedPid] = useState<number | null>(1024);
+  const [isPaused, setIsPaused] = useState(false);
+
+  // Simulador de Planificador Round Robin (Cambio de contexto en tiempo real)
+  useEffect(() => {
+    if (isPaused) return;
+    const interval = setInterval(() => {
+      setProcesses(prev => {
+        const listos = prev.filter(p => p.state === 'Listo');
+        const ejecutando = prev.filter(p => p.state === 'Ejecutando');
+        
+        // Si hay uno ejecutando, pasa a Listo (Round Robin)
+        if (ejecutando.length > 0) {
+          const current = ejecutando[0];
+          return prev.map(p => {
+            if (p.pid === current.pid) return { ...p, state: 'Listo' };
+            // El primero de la lista de Listos pasa a Ejecutando
+            if (listos.length > 0 && p.pid === listos[0].pid) return { ...p, state: 'Ejecutando' };
+            return p;
+          });
+        }
+        return prev;
+      });
+    }, 2500); // Cambia de proceso cada 2.5 segundos
+    return () => clearInterval(interval);
+  }, [isPaused]);
+
+  const handleCreate = () => {
+    const newPid = Math.floor(Math.random() * 9000) + 1000;
+    setProcesses([...processes, { 
+      pid: newPid, name: `NuevoApp_${newPid}.exe`, state: 'Listo', priority: 2, memory: '2 MB', pc: '0x0000' 
+    }]);
+    setSelectedPid(newPid);
+  };
+
+  const handleKill = () => {
+    if (!selectedPid) return;
+    setProcesses(processes.map(p => p.pid === selectedPid ? { ...p, state: 'Terminado' } : p));
+  };
+
+  const selectedProcess = processes.find(p => p.pid === selectedPid);
+
   return (
-    <div className="flex h-full">
-      <div className="w-[110px] p-1 text-[11px] text-black border-r border-[#808080] bg-[#C0C0C0]">
-        <div className="font-bold mb-1">Explorador</div>
-        <div className="leading-snug">📋 Escritorio<br />💻 Mi PC<br />📄 Documentos</div>
-      </div>
-      <div className="flex-1 p-2 bg-white overflow-y-auto">
-        <div className="text-[11px] text-black mb-2 border-b border-[#808080] pb-1">
-          Contenido de <b>Mi PC</b>
+    <div className="flex h-full bg-white text-black" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+      
+      {/* Panel Izquierdo: Lista de Procesos */}
+      <div className="w-1/2 border-r border-[#808080] flex flex-col bg-[#C0C0C0]">
+        <div className="bg-[#C0C0C0] p-1 border-b border-[#808080] text-[11px] font-bold">
+          Procesos del Sistema
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          {items.map((it) => (
-            <div key={it.name} className="flex items-center gap-2 p-1 hover:bg-[#000080] hover:text-white text-black">
-              <span className="text-xl">{it.icon}</span>
-              <div className="leading-tight">
-                <div className="text-[12px]">{it.name}</div>
-                <div className="text-[10px] opacity-70">{it.desc}</div>
+        
+        <div className="flex-1 bg-white overflow-y-auto p-1 text-[11px]">
+          {processes.map(p => (
+            <div 
+              key={p.pid}
+              onClick={() => setSelectedPid(p.pid)}
+              className={`flex items-center gap-2 p-1 cursor-pointer ${selectedPid === p.pid ? 'bg-[#000080] text-white' : 'hover:bg-gray-100'}`}
+            >
+              <span className="text-[14px]">{p.state === 'Ejecutando' ? '▶️' : '📄'}</span>
+              <div className="flex-1 flex justify-between">
+                <span>{p.name}</span>
+                <span className={p.state === 'Ejecutando' ? 'text-green-400 font-bold' : 'text-gray-500'}>
+                  {p.state}
+                </span>
               </div>
             </div>
           ))}
+        </div>
+
+        {/* Botones de acción */}
+        <div className="p-1 border-t border-[#808080] flex gap-1">
+          <button onClick={handleCreate} className="px-2 py-1 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[10px] active:border-t-[#808080] active:border-l-[#808080]">
+            + Crear Proceso
+          </button>
+          <button onClick={() => setIsPaused(!isPaused)} className="px-2 py-1 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[10px] active:border-t-[#808080] active:border-l-[#808080]">
+            {isPaused ? '▶ Reanudar' : '⏸ Pausar'}
+          </button>
+          <button onClick={handleKill} className="px-2 py-1 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[10px] text-red-700 active:border-t-[#808080] active:border-l-[#808080]">
+            ✖ Matar
+          </button>
+        </div>
+      </div>
+
+      {/* Panel Derecho: Visualizador del PCB */}
+      <div className="w-1/2 flex flex-col bg-white">
+        <div className="bg-[#C0C0C0] p-1 border-b border-[#808080] text-[11px] font-bold">
+          Bloque de Control de Proceso (PCB)
+        </div>
+        
+        <div className="p-3 text-[11px] flex-1 overflow-y-auto">
+          {selectedProcess ? (
+            <div className="border border-[#808080] p-2 bg-[#F0F0F0]">
+              <h3 className="font-bold border-b border-[#808080] pb-1 mb-2">ID: {selectedProcess.pid}</h3>
+              
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                <div className="font-bold">Nombre:</div>
+                <div>{selectedProcess.name}</div>
+                
+                <div className="font-bold">Estado:</div>
+                <div className={
+                  selectedProcess.state === 'Ejecutando' ? 'text-green-600 font-bold' : 
+                  selectedProcess.state === 'Terminado' ? 'text-red-600 font-bold' : 
+                  'text-blue-600'
+                }>
+                  {selectedProcess.state}
+                </div>
+                
+                <div className="font-bold">Prioridad:</div>
+                <div>{selectedProcess.priority}</div>
+                
+                <div className="font-bold">Memoria:</div>
+                <div>{selectedProcess.memory}</div>
+                
+                <div className="font-bold">Program Counter:</div>
+                <div>{selectedProcess.pc}</div>
+              </div>
+
+              <div className="mt-4 text-[10px] text-gray-600 italic border-t border-[#808080] pt-2">
+                * El planificador cambia el estado de "Ejecutando" cada 2.5s (Round Robin).
+              </div>
+            </div>
+          ) : (
+            <div className="text-center text-gray-500 mt-10">
+              Selecciona un proceso para ver su PCB
+            </div>
+          )}
         </div>
       </div>
     </div>
