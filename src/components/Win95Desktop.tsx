@@ -672,9 +672,7 @@ function Explorer() {
   // Contenido de Archivos de programa
   const programItems = [
     { icon: '📁', name: 'Accesorios', desc: 'Bloc de notas, Paint, Calc' },
-    { icon: '🌐', name: 'Internet Explorer', desc: 'Navegador Web' },
     { icon: '🎵', name: 'Windows Media Player', desc: 'Reproductor' },
-    { icon: '🎮', name: 'Juegos', desc: 'Buscaminas, Solitario' },
     { icon: '📁', name: 'MS-DOS Prompt', desc: 'Símbolo del sistema' },
   ];
 
