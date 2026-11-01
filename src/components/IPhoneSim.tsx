@@ -1,4 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
+import { Plus, Trash2, ArrowLeft, RefreshCw, CloudOff, X } from 'lucide-react';
 
 type Screen = 'lock' | 'home' | 'calculator' | 'music' | 'notes' | 'clock' | 'maps' | 'photos' | 'settings' | 'weather' | 'phone' | 'mail' | 'safari' | 'calendar' | 'camera' | 'appstore';
 
@@ -55,10 +56,12 @@ export default function IPhoneSim() {
         {screen === 'music' && <MusicApp />}
         {screen === 'notes' && <NotesApp />}
         {screen === 'clock' && <ClockApp />}
+        {screen === 'weather' && <WeatherApp />}
+        {screen === 'photos' && <PhotosApp />}
+        
+        {/* Placeholders restantes */}
         {screen === 'maps' && <PlaceholderApp emoji="🗺️" title="Mapas" onHome={goHome} />}
-        {screen === 'photos' && <PlaceholderApp emoji="📷" title="Fotos" onHome={goHome} />}
         {screen === 'settings' && <PlaceholderApp emoji="⚙️" title="Ajustes" onHome={goHome} />}
-        {screen === 'weather' && <PlaceholderApp emoji="☀️" title="Tiempo" onHome={goHome} />}
         {screen === 'phone' && <PlaceholderApp emoji="📞" title="Teléfono" onHome={goHome} />}
         {screen === 'mail' && <PlaceholderApp emoji="✉️" title="Correo" onHome={goHome} />}
         {screen === 'safari' && <PlaceholderApp emoji="🧭" title="Safari" onHome={goHome} />}
@@ -309,8 +312,219 @@ function CustomIcon({ id }: { id: Screen }) {
   return null;
 }
 
-// ---------- CALCULADORA MEJORADA ----------
+// ---------- APP DE NOTAS (CON PERSISTENCIA LOCALSTORAGE) ----------
+interface Note {
+  id: string;
+  text: string;
+  date: string;
+}
 
+function NotesApp() {
+  const [notes, setNotes] = useState<Note[]>(() => {
+    const saved = localStorage.getItem('iphone_notes');
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  // Guardar en localStorage cada vez que cambien las notas
+  useEffect(() => {
+    localStorage.setItem('iphone_notes', JSON.stringify(notes));
+  }, [notes]);
+
+  const createNote = () => {
+    const newNote: Note = { 
+      id: Date.now().toString(), 
+      text: '', 
+      date: new Date().toLocaleDateString('es') 
+    };
+    setNotes([newNote, ...notes]);
+    setActiveId(newNote.id);
+  };
+
+  const updateNote = (text: string) => {
+    setNotes(notes.map(n => n.id === activeId ? { ...n, text } : n));
+  };
+
+  const deleteNote = (id: string) => {
+    setNotes(notes.filter(n => n.id !== id));
+    if (activeId === id) setActiveId(null);
+  };
+
+  if (activeId) {
+    const note = notes.find(n => n.id === activeId);
+    return (
+      <div className="absolute inset-0 flex flex-col bg-[#fff9e6] pt-[30px] px-3 pb-[40px]">
+        <div className="flex justify-between items-center mb-2 px-1">
+          <button onClick={() => setActiveId(null)} className="text-[#ff9500] flex items-center gap-1 text-[14px]">
+            <ArrowLeft size={16} /> Notas
+          </button>
+          <button onClick={() => deleteNote(activeId)} className="text-red-500 p-1">
+            <Trash2 size={16} />
+          </button>
+        </div>
+        <div className="text-center text-[11px] text-gray-400 mb-2">{note?.date}</div>
+        <textarea
+          value={note?.text || ''}
+          onChange={(e) => updateNote(e.target.value)}
+          placeholder="Escribe algo..."
+          className="flex-1 w-full bg-transparent text-[15px] text-[#333] outline-none resize-none leading-relaxed"
+          style={{ fontFamily: 'Helvetica, Arial, sans-serif' }}
+          spellCheck={false}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="absolute inset-0 flex flex-col bg-[#fff9e6] pt-[30px] px-3 pb-[40px]">
+      <div className="flex justify-between items-center mb-3 px-1">
+        <h2 className="text-[20px] font-bold text-[#333]">Notas</h2>
+        <button onClick={createNote} className="text-[#ff9500] p-1">
+          <Plus size={20} />
+        </button>
+      </div>
+      
+      <div className="flex-1 overflow-y-auto space-y-2">
+        {notes.length === 0 ? (
+          <div className="text-center text-gray-400 mt-10 text-[13px]">No hay notas. Pulsa + para crear una.</div>
+        ) : (
+          notes.map(n => (
+            <div 
+              key={n.id} 
+              onClick={() => setActiveId(n.id)}
+              className="bg-white p-3 rounded-lg shadow-sm border border-gray-100 cursor-pointer"
+            >
+              <div className="text-[13px] font-bold text-[#333] truncate">{n.text.split('\n')[0] || 'Nueva Nota'}</div>
+              <div className="text-[11px] text-gray-400 mt-1">{n.date}</div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------- APP DEL CLIMA (ESTADOS DE CARGA, ÉXITO Y ERROR) ----------
+function WeatherApp() {
+  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
+
+  const fetchWeather = () => {
+    setStatus('loading');
+    setTimeout(() => {
+      // Simula 70% de éxito, 30% de error de conexión
+      if (Math.random() > 0.3) setStatus('success');
+      else setStatus('error');
+    }, 2000);
+  };
+
+  useEffect(() => {
+    fetchWeather();
+  }, []);
+
+  return (
+    <div className="absolute inset-0 flex flex-col items-center pt-[50px] px-5 pb-[50px]" style={{ background: 'linear-gradient(to bottom, #4facfe 0%, #00f2fe 100%)' }}>
+      <div className="text-white text-[18px] font-semibold mb-1">Ciudad de Panamá</div>
+      <div className="text-white/80 text-[12px] mb-8">Actualizado hace un momento</div>
+
+      {status === 'loading' && (
+        <div className="flex flex-col items-center justify-center mt-10">
+          <RefreshCw size={40} className="text-white animate-spin mb-4" />
+          <div className="text-white text-[14px]">Buscando el clima...</div>
+        </div>
+      )}
+
+      {status === 'error' && (
+        <div className="flex flex-col items-center justify-center mt-10 bg-red-500/20 p-4 rounded-xl border border-red-500/30">
+          <CloudOff size={40} className="text-white mb-3" />
+          <div className="text-white text-[14px] font-bold mb-1">Error de conexión</div>
+          <div className="text-white/80 text-[11px] text-center mb-3">No se pudo conectar al satélite meteorológico.</div>
+          <button onClick={fetchWeather} className="bg-white text-blue-600 px-4 py-1.5 rounded-full text-[12px] font-bold active:scale-95 transition">
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {status === 'success' && (
+        <div className="flex flex-col items-center w-full">
+          <div className="text-white text-[70px] font-light leading-none mb-2">24°</div>
+          <div className="text-white text-[18px] font-medium mb-8">Soleado</div>
+          
+          <div className="w-full bg-white/20 rounded-xl p-3 flex justify-between text-white border border-white/20">
+            <div className="flex flex-col items-center"><span className="text-[10px]">Lun</span><span className="text-[14px]">25°</span></div>
+            <div className="flex flex-col items-center"><span className="text-[10px]">Mar</span><span className="text-[14px]">26°</span></div>
+            <div className="flex flex-col items-center"><span className="text-[10px]">Mié</span><span className="text-[14px]">23°</span></div>
+            <div className="flex flex-col items-center"><span className="text-[10px]">Jue</span><span className="text-[14px]">22°</span></div>
+            <div className="flex flex-col items-center"><span className="text-[10px]">Vie</span><span className="text-[14px]">27°</span></div>
+          </div>
+          
+          <button onClick={fetchWeather} className="mt-8 flex items-center gap-2 text-white/80 text-[12px]">
+            <RefreshCw size={12} /> Actualizar
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- APP DE FOTOS (GALERÍA) ----------
+function PhotosApp() {
+  const [selected, setSelected] = useState<number | null>(null);
+
+  const photos = [
+    { bg: 'linear-gradient(135deg, #f6d365, #fda085)', icon: '🏖️' },
+    { bg: 'linear-gradient(135deg, #a1c4fd, #c2e9fb)', icon: '🏔️' },
+    { bg: 'linear-gradient(135deg, #84fab0, #8fd3f4)', icon: '🌲' },
+    { bg: 'linear-gradient(135deg, #ff9a9e, #fecfef)', icon: '🌅' },
+    { bg: 'linear-gradient(135deg, #a18cd1, #fbc2eb)', icon: '🌃' },
+    { bg: 'linear-gradient(135deg, #fccb90, #d57eeb)', icon: '🍔' },
+    { bg: 'linear-gradient(135deg, #e0c3fc, #8ec5fc)', icon: '🐶' },
+    { bg: 'linear-gradient(135deg, #43e97b, #38f9d7)', icon: '⚽' },
+    { bg: 'linear-gradient(135deg, #fa709a, #fee140)', icon: '🎸' },
+  ];
+
+  return (
+    <div className="absolute inset-0 bg-[#1a1a1a] pt-[30px] flex flex-col">
+      {selected === null ? (
+        <>
+          <div className="px-4 py-2 border-b border-white/10 text-white text-[16px] font-semibold mb-2">Álbumes Recientes</div>
+          <div className="flex-1 overflow-y-auto px-1 pb-[50px]">
+            <div className="grid grid-cols-3 gap-1">
+              {photos.map((p, i) => (
+                <div 
+                  key={i} 
+                  onClick={() => setSelected(i)}
+                  className="aspect-square rounded-sm flex items-center justify-center text-3xl cursor-pointer active:opacity-70 transition"
+                  style={{ background: p.bg }}
+                >
+                  {p.icon}
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="absolute inset-0 z-50 flex flex-col" style={{ background: photos[selected].bg }}>
+          <div className="flex justify-between items-center p-4 pt-[40px] bg-gradient-to-b from-black/50 to-transparent text-white">
+            <button onClick={() => setSelected(null)} className="p-2">
+              <X size={24} />
+            </button>
+            <span className="font-semibold">Foto {selected + 1} de 9</span>
+            <div className="w-8"></div>
+          </div>
+          <div className="flex-1 flex items-center justify-center">
+            <div className="text-[100px] drop-shadow-2xl">{photos[selected].icon}</div>
+          </div>
+          <div className="p-6 pb-[50px] bg-gradient-to-t from-black/50 to-transparent flex justify-around text-white">
+            <button onClick={() => setSelected(Math.max(0, selected - 1))} disabled={selected === 0} className="text-[14px] disabled:opacity-30">◀ Anterior</button>
+            <button onClick={() => setSelected(Math.min(photos.length - 1, selected + 1))} disabled={selected === photos.length - 1} className="text-[14px] disabled:opacity-30">Siguiente ▶</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- CALCULADORA MEJORADA ----------
 function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
   const [display, setDisplay] = useState('0');
   const [acc, setAcc] = useState<number | null>(null);
@@ -371,11 +585,7 @@ function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
   };
 
   const clear = () => { 
-    setDisplay('0'); 
-    setAcc(null); 
-    setOp(null); 
-    setFresh(true); 
-    setExpression('');
+    setDisplay('0'); setAcc(null); setOp(null); setFresh(true); setExpression('');
   };
   
   const sign = () => setDisplay(String(parseFloat(display) * -1));
@@ -428,17 +638,11 @@ function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
 
   return (
     <div className="absolute inset-0 flex flex-col bg-black pt-[30px] pb-6 px-4">
-      {/* Pantalla de dos líneas */}
       <div className="flex-1 flex flex-col items-end justify-end pb-4">
-        <span className="text-gray-400 text-[16px] h-6 truncate max-w-full">
-          {expression || '\u00A0'}
-        </span>
-        <span className="text-white text-[64px] font-light leading-none truncate tracking-tight">
-          {display}
-        </span>
+        <span className="text-gray-400 text-[16px] h-6 truncate max-w-full">{expression || '\u00A0'}</span>
+        <span className="text-white text-[64px] font-light leading-none truncate tracking-tight">{display}</span>
       </div>
 
-      {/* Teclado */}
       <div className="grid grid-cols-4 gap-3">
         {buttons.map((btn, i) => (
           <button
@@ -454,7 +658,6 @@ function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
         ))}
       </div>
 
-      {/* Botones extra */}
       <div className="flex justify-center gap-4 mt-2">
         <button onClick={sqrt} className="text-[#FF9F0A] text-[14px] font-medium px-4 py-1 rounded bg-[#1C1C1E]">√x</button>
         <button onClick={inverse} className="text-[#FF9F0A] text-[14px] font-medium px-4 py-1 rounded bg-[#1C1C1E]">1/x</button>
@@ -463,15 +666,13 @@ function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
   );
 }
 
-// ---------- Música (Nombres unificados) ----------
-
+// ---------- Música ----------
 function MusicApp() {
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [track, setTrack] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // 🎵 Lista de canciones unificada con Windows 95 y XP
   const tracks = [
     { title: 'Auto Rojo', artist: 'Vilma Palma e Vampiros', file: '/xp-musica1.mpeg', duration: 225 },
     { title: 'Avispas', artist: 'Juan Luis Guerra', file: '/xp-musica2.mpeg', duration: 250 },
@@ -480,29 +681,17 @@ function MusicApp() {
   ];
 
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-    }
-    
+    if (audioRef.current) audioRef.current.pause();
     audioRef.current = new Audio(tracks[track].file);
     audioRef.current.loop = true;
-
-    if (playing) {
-      audioRef.current.play().catch((e) => console.log('Audio bloqueado', e));
-    }
-
-    return () => {
-      audioRef.current?.pause();
-    };
+    if (playing) audioRef.current.play().catch((e) => console.log('Audio bloqueado', e));
+    return () => { audioRef.current?.pause(); };
   }, [track]);
 
   const togglePlay = () => {
     if (!audioRef.current) return;
-    if (playing) {
-      audioRef.current.pause();
-    } else {
-      audioRef.current.play().catch((e) => console.log('Audio bloqueado', e));
-    }
+    if (playing) audioRef.current.pause();
+    else audioRef.current.play().catch((e) => console.log('Audio bloqueado', e));
     setPlaying(!playing);
   };
 
@@ -540,13 +729,7 @@ function MusicApp() {
       <div className="text-white/60 text-[11px] uppercase tracking-wider mb-1">Reproduciendo ahora</div>
       <div className="text-white text-[14px] font-semibold mb-4 text-center truncate w-full">{cur.title}</div>
 
-      <div
-        className="w-[160px] h-[160px] rounded-[10px] mb-5 flex items-center justify-center text-4xl"
-        style={{
-          background: covers[track % covers.length],
-          boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
-        }}
-      >
+      <div className="w-[160px] h-[160px] rounded-[10px] mb-5 flex items-center justify-center text-4xl" style={{ background: covers[track % covers.length], boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
         🎵
       </div>
 
@@ -581,8 +764,7 @@ function MusicApp() {
             className="w-full text-left px-3 py-2 text-[12px] rounded text-gray-300 hover:bg-white/10"
             style={{ background: i === track ? 'rgba(255,255,255,0.1)' : 'transparent' }}
           >
-            <span className="text-gray-500 mr-2">{i + 1}.</span>
-            {t.title}
+            <span className="text-gray-500 mr-2">{i + 1}.</span>{t.title}
           </button>
         ))}
       </div>
@@ -590,36 +772,7 @@ function MusicApp() {
   );
 }
 
-// ---------- Notes ----------
-
-function NotesApp() {
-  const [text, setText] = useState('Escribe aquí tu nota...');
-  const [time, setTime] = useState(new Date());
-
-  useEffect(() => {
-    const i = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(i);
-  }, []);
-
-  return (
-    <div className="absolute inset-0 flex flex-col bg-[#fff9e6] pt-[30px] px-4 pb-[50px]">
-      <div className="text-center text-[11px] text-gray-500 mb-2">
-        {time.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}
-      </div>
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        className="flex-1 w-full bg-transparent text-[15px] text-[#333] outline-none resize-none leading-relaxed"
-        style={{ fontFamily: 'Helvetica, Arial, sans-serif' }}
-        spellCheck={false}
-      />
-      <div className="text-[10px] text-gray-400 text-right mt-1">{text.length} caracteres</div>
-    </div>
-  );
-}
-
-// ---------- Clock ----------
-
+// ---------- Reloj ----------
 function ClockApp() {
   const [time, setTime] = useState(new Date());
   const [tab, setTab] = useState<'world' | 'alarm' | 'stopwatch'>('world');
@@ -642,16 +795,7 @@ function ClockApp() {
       <div className="flex-1 flex flex-col items-center justify-center">
         <div className="relative w-[160px] h-[160px] rounded-full bg-white border-4 border-gray-300 mb-6">
           {Array.from({ length: 12 }).map((_, i) => (
-            <div
-              key={i}
-              className="absolute w-[2px] h-[6px] bg-black"
-              style={{
-                top: '4px',
-                left: '50%',
-                transformOrigin: '50% 76px',
-                transform: `translateX(-50%) rotate(${i * 30}deg)`,
-              }}
-            />
+            <div key={i} className="absolute w-[2px] h-[6px] bg-black" style={{ top: '4px', left: '50%', transformOrigin: '50% 76px', transform: `translateX(-50%) rotate(${i * 30}deg)` }} />
           ))}
           <div className="absolute w-[3px] h-[40px] bg-black left-1/2 top-1/2 origin-bottom" style={{ transform: `translate(-50%, -100%) rotate(${hrAng}deg)` }} />
           <div className="absolute w-[2px] h-[58px] bg-black left-1/2 top-1/2 origin-bottom" style={{ transform: `translate(-50%, -100%) rotate(${minAng}deg)` }} />
@@ -668,12 +812,7 @@ function ClockApp() {
 
       <div className="flex border-t border-white/10 pb-[40px]">
         {(['world', 'alarm', 'stopwatch'] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className="flex-1 py-2 text-[11px] font-medium"
-            style={{ color: tab === t ? '#ff9500' : '#666' }}
-          >
+          <button key={t} onClick={() => setTab(t)} className="flex-1 py-2 text-[11px] font-medium" style={{ color: tab === t ? '#ff9500' : '#666' }}>
             {t === 'world' ? 'Mundial' : t === 'alarm' ? 'Alarma' : 'Cronómetro'}
           </button>
         ))}
@@ -683,15 +822,12 @@ function ClockApp() {
 }
 
 // ---------- Placeholder ----------
-
 function PlaceholderApp({ emoji, title, onHome: _onHome }: { emoji: string; title: string; onHome: () => void }) {
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-gray-800 to-gray-900 pt-[30px]">
       <div className="text-5xl mb-3">{emoji}</div>
       <div className="text-white text-[18px] font-semibold mb-2">{title}</div>
-      <div className="text-gray-400 text-[12px] px-8 text-center">
-        Esta app es una demostración del museo. Pulsa el botón inicio para volver.
-      </div>
+      <div className="text-gray-400 text-[12px] px-8 text-center">Esta app es una demostración del museo. Pulsa el botón inicio para volver.</div>
     </div>
   );
 }
