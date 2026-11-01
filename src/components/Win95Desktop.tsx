@@ -590,8 +590,8 @@ function Explorer() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const tracks = [
-    { title: 'Música Windows 1', artist: 'Artista 1', file: '/xp-musica1.mpeg', duration: 225 },
-    { title: 'Música Windows 2', artist: 'Artista 2', file: '/xp-musica2.mpeg', duration: 250 },
+    { title: 'Auto Rojo', artist: 'Vilma Palma e Vampiros', file: '/xp-musica1.mpeg', duration: 225 },
+    { title: 'Avispas', artist: 'Juan Luid Guerra', file: '/xp-musica2.mpeg', duration: 250 },
     { title: 'Música Windows 3', artist: 'Artista 3', file: '/xp-musica3.mpeg', duration: 200 },
     { title: 'Música Windows 4', artist: 'Artista 4', file: '/xp-musica4.mpeg', duration: 210 },
   ];
