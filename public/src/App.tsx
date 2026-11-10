@@ -10,17 +10,19 @@ import { rooms } from '@/museumData';
 export default function App() {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
 
-  // ESTO EVITA QUE SALTE A LA SALA 1
+  // ESTO ES LO QUE EVITA QUE SALTE A LA SALA 1
   useEffect(() => {
-    // 1. Desactiva la memoria de scroll del navegador
+    // 1. Le decimos al navegador que no restaure el scroll automáticamente al recargar
     if ('scrollRestoration' in history) {
       history.scrollRestoration = 'manual';
     }
-    // 2. Borra el hash (#texto) si venía en la URL
+    
+    // 2. Si la URL trae un hash (ej: #texto), lo borramos silenciosamente
     if (window.location.hash) {
       history.replaceState(null, '', window.location.pathname);
     }
-    // 3. Fuerza el scroll al tope (Hero)
+    
+    // 3. Forzamos el scroll al inicio de la página
     window.scrollTo(0, 0);
   }, []);
 
