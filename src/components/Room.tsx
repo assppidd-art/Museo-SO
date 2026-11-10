@@ -71,7 +71,7 @@ export default function Room({ room, index }: { room: RoomType; index: number })
           </p>
         </div>
 
-        <div className={`grid lg:grid-cols-2 gap-10 lg:gap-16 items-start ${reverse ? 'lg:[direction:rtl]' : ''}`}>
+        <div className={`grid lg:grid-cols-[1fr_1.5fr] gap-6 lg:gap-10 items-start ${reverse ? 'lg:[direction:rtl]' : ''}`}>
           {/* description card */}
           <div className={`[direction:ltr] rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur p-6 sm:p-8`}>
             <p className="text-slate-300 leading-relaxed text-[15px] sm:text-base">
