@@ -24,11 +24,11 @@ function playWin95Click() {
 }
 
 const APP_META: Record<AppId, { title: string; w: number; h: number }> = {
-  notepad: { title: 'Bloc de notas - Sin título', w: 360, h: 260 },
-  paint: { title: 'Paint - Sin título', w: 380, h: 300 },
-  calc: { title: 'Calculadora', w: 250, h: 320 },
-  explorer: { title: 'Explorador - C:\\', w: 550, h: 360 },
-  control: { title: 'Panel de Control', w: 380, h: 280 },
+  notepad: { title: 'Bloc de notas - Sin título', w: 450, h: 320 },
+  paint: { title: 'Paint - Sin título', w: 480, h: 360 },
+  calc: { title: 'Calculadora', w: 280, h: 380 },
+  explorer: { title: 'Explorador - C:\\', w: 650, h: 420 },
+  control: { title: 'Panel de Control', w: 450, h: 340 },
 };
 
 export default function Win95Desktop() {
@@ -127,7 +127,7 @@ export default function Win95Desktop() {
   if (shuttingDown) {
     return (
       <div
-        className="w-full h-[500px] flex items-center justify-center"
+        className="w-full h-[600px] flex items-center justify-center"
         style={{ background: '#FFA500', fontFamily: 'Tahoma, "MS Sans Serif", sans-serif' }}
       >
         <div className="text-center text-black">
@@ -150,7 +150,7 @@ export default function Win95Desktop() {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerDown={() => { setStartOpen(false); setProgramsOpen(false); }}
-      className="relative w-full h-[500px] overflow-hidden select-none"
+      className="relative w-full h-[600px] overflow-hidden select-none"
       style={{ background: desktopColor, fontFamily: 'Tahoma, "MS Sans Serif", sans-serif', transition: 'background 0.3s' }}
     >
       {/* desktop icons */}
@@ -379,7 +379,7 @@ function Paint() {
           ))}
         </div>
       </div>
-      <canvas ref={canvasRef} width={372} height={260} onPointerDown={start} onPointerMove={stroke} onPointerUp={stop} onPointerLeave={stop} className="block bg-white cursor-crosshair flex-1" style={{ touchAction: 'none' }} />
+      <canvas ref={canvasRef} width={472} height={310} onPointerDown={start} onPointerMove={stroke} onPointerUp={stop} onPointerLeave={stop} className="block bg-white cursor-crosshair flex-1" style={{ touchAction: 'none' }} />
     </div>
   );
 }
@@ -654,7 +654,6 @@ function Explorer() {
       {/* PANEL DERECHO */}
       <div className="flex-1 flex flex-col min-w-0 bg-white">
         
-        {/* ... (Vistas Mi PC, Disco, Programas, Documentos se mantienen igual) ... */}
         {activeFolder === 'mi-pc' && (
           <div className="p-3">
             <div className="text-[12px] text-black mb-3 border-b border-[#808080] pb-1">Contenido de <b>Mi PC</b></div>
@@ -768,7 +767,6 @@ function Explorer() {
                   <button onClick={() => setIsPaused(!isPaused)} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[9px] active:border-t-[#808080] active:border-l-[#808080]">{isPaused ? '▶' : '⏸'}</button>
                   <button onClick={handleKill} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[9px] text-red-700 active:border-t-[#808080] active:border-l-[#808080]">✖ Matar</button>
                   
-                  {/* Botones especiales para simular otros comportamientos */}
                   <button onClick={handleFinishBurst} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[9px] active:border-t-[#808080] active:border-l-[#808080]" title="Simula que el proceso terminó su ráfaga (FCFS)">Terminar Ráfaga</button>
                   <button onClick={handleUnblock} className="px-1.5 py-0.5 bg-[#C0C0C0] border border-white border-b-[#808080] border-r-[#808080] text-[9px] active:border-t-[#808080] active:border-l-[#808080]" title="Simula que el recurso bloqueado ya está libre">Desbloquear</button>
                 </div>
@@ -843,7 +841,6 @@ function Explorer() {
 
         {activeFolder === 'musica' && (
           <div className="flex flex-col h-full bg-[#C0C0C0] p-2">
-             {/* Reproductor ... (igual que antes) */}
              <div className="bg-black border-t-[2px] border-l-[2px] border-t-[#808080] border-l-[#808080] border-b-[2px] border-r-[2px] border-b-white border-r-white p-1 mb-2 flex flex-col items-center">
               <div className="text-green-500 font-mono text-[9px]">CD AUDIO</div>
               <div className="text-green-500 font-mono text-[12px] truncate w-full text-center">{tracks[track].title}</div>
