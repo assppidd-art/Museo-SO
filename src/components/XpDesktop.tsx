@@ -17,16 +17,17 @@ interface WinState {
 let zTop = 10;
 let wSeq = 0;
 
+/* AQUÍ ESTÁ EL CAMBIO DE TAMAÑO DE LAS VENTANAS */
 const APP_META: Record<AppId, { title: string; w: number; h: number }> = {
-  browser: { title: 'Internet Explorer', w: 460, h: 340 },
-  player: { title: 'Reproductor de Windows Media', w: 340, h: 240 },
-  documents: { title: 'Mis documentos', w: 520, h: 380 },
+  browser: { title: 'Internet Explorer', w: 560, h: 420 },
+  player: { title: 'Reproductor de Windows Media', w: 420, h: 300 },
+  documents: { title: 'Mis documentos', w: 640, h: 460 },
 };
 
 export default function XpDesktop() {
   const [windows, setWindows] = useState<WinState[]>([]);
   const [startOpen, setStartOpen] = useState(false);
-  const [shuttingDown, setShuttingDown] = useState(false); // NUEVO: Estado de apagado
+  const [shuttingDown, setShuttingDown] = useState(false);
   const dragRef = useRef<{ id: string; offX: number; offY: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -131,17 +132,16 @@ export default function XpDesktop() {
 
   const onPointerUp = () => { dragRef.current = null; };
 
-  // NUEVO: Función para apagar el sistema
   const handleShutdown = () => {
     setWindows([]);
     setStartOpen(false);
     setShuttingDown(true);
   };
 
-  // NUEVO: Pantalla de apagado
   if (shuttingDown) {
     return (
-      <div className="w-full h-[520px] flex flex-col items-center justify-center bg-[#5A7EDC] text-white font-sans select-none">
+      /* AQUÍ TAMBIÉN CAMBIA EL ALTO A 600px */
+      <div className="w-full h-[600px] flex flex-col items-center justify-center bg-[#5A7EDC] text-white font-sans select-none">
         <div className="flex items-center gap-4 mb-8">
           <span className="text-4xl">🪟</span>
           <h2 className="text-3xl font-bold tracking-wide drop-shadow-md">Windows se está cerrando...</h2>
@@ -158,12 +158,13 @@ export default function XpDesktop() {
   }
 
   return (
+    /* AQUÍ ESTÁ EL CAMBIO DEL CONTENEDOR PRINCIPAL A 600px */
     <div
       ref={containerRef}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerDown={() => setStartOpen(false)}
-      className="relative w-full h-[520px] overflow-hidden select-none"
+      className="relative w-full h-[600px] overflow-hidden select-none"
       style={{ fontFamily: 'Tahoma, "Segoe UI", Verdana, sans-serif' }}
     >
       <div
@@ -200,7 +201,7 @@ export default function XpDesktop() {
         <XpStartMenu 
           onOpen={(app) => { playXpClick(); openApp(app); }} 
           onClose={() => setStartOpen(false)} 
-          onShutdown={() => { playXpClick(); handleShutdown(); }} // NUEVO PROP
+          onShutdown={() => { playXpClick(); handleShutdown(); }}
         />
       )}
 
@@ -481,8 +482,6 @@ function NavBtn({ label, onClick, disabled }: { label: string; onClick: () => vo
   );
 }
 
-// ---------- Media Player ----------
-
 function MediaPlayer() {
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -622,8 +621,6 @@ function formatTime(p: number): string {
   const s = Math.floor(totalSec % 60);
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
-
-// ---------- EXPLORADOR DE DOCUMENTOS ----------
 
 function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
   const [view, setView] = useState<'home' | 'mi-pc' | 'favoritos' | 'procesos' | 'trabajo'>('home');
@@ -833,8 +830,6 @@ function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
   );
 }
 
-// ---------- Start Menu ----------
-
 function XpStartMenu({ onOpen, onClose, onShutdown }: { onOpen: (a: AppId) => void; onClose: () => void; onShutdown: () => void }) {
   const item = 'flex items-center gap-2 px-3 py-1.5 text-[12px] text-black hover:bg-[#3D6FE0] hover:text-white cursor-pointer w-full';
   return (
@@ -859,7 +854,6 @@ function XpStartMenu({ onOpen, onClose, onShutdown }: { onOpen: (a: AppId) => vo
         <button className={item}><span>⚙️</span> Panel de control</button>
         <button className={item}><span>🔎</span> Buscar</button>
         <div className="border-t border-gray-400 my-1" />
-        {/* BOTÓN DE APAGADO FUNCIONAL */}
         <button className={item} onClick={onShutdown}><span>⏻</span> Apagar equipo</button>
       </div>
     </div>
