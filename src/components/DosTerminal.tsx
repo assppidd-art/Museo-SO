@@ -88,7 +88,6 @@ export default function DosTerminal() {
         lineIdx++;
         charIdx = 0;
         if (lineIdx < lines.length && lines[lineIdx] === '') {
-          // emit blank line immediately
           setHistory((prev) => [...prev, { kind: 'output', text: '' }]);
           lineIdx++;
         }
@@ -199,13 +198,13 @@ export default function DosTerminal() {
       className="relative w-full rounded-xl border border-emerald-500/30 bg-black overflow-hidden shadow-2xl shadow-emerald-900/40 cursor-text select-none"
       style={{ fontFamily: '"IBM Plex Mono", "Courier New", monospace' }}
     >
-      {/* CRT scanlines overlay */}
       <div className="pointer-events-none absolute inset-0 crt-lines opacity-60" />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_60%,rgba(0,0,0,0.55)_100%)]" />
 
+      {/* AQUÍ ESTÁ EL CAMBIO DE ALTURA (h-[460px] sm:h-[500px]) */}
       <div
         ref={scrollRef}
-        className="relative h-[360px] sm:h-[420px] overflow-y-auto p-4 text-[13px] sm:text-sm leading-[1.5] text-[#33FF33]"
+        className="relative h-[460px] sm:h-[500px] overflow-y-auto p-4 text-[14px] sm:text-[15px] leading-[1.6] text-[#33FF33]"
         style={{ textShadow: '0 0 6px rgba(51,255,51,0.55)' }}
       >
         {history.map((line, i) => {
@@ -227,7 +226,6 @@ export default function DosTerminal() {
           );
         })}
 
-        {/* active input line */}
         <div className="flex items-center whitespace-pre-wrap">
           <span>{prompt}&nbsp;</span>
           <span className="relative">
