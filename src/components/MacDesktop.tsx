@@ -204,7 +204,8 @@ export default function MacDesktop() {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerDown={() => { setSelectedIcon(null); setOpenMenu(null); }}
-      className="relative w-full h-[460px] sm:h-[520px] overflow-hidden border-2 border-black"
+      /* AQUÍ ESTÁ EL CAMBIO DE ALTURA (560px y 600px) */
+      className="relative w-full h-[560px] sm:h-[600px] overflow-hidden border-2 border-black"
       style={{
         background: '#D4D4D4',
         backgroundImage: 'radial-gradient(#999 1px, transparent 1px)',
@@ -214,7 +215,6 @@ export default function MacDesktop() {
         userSelect: 'none',
       }}
     >
-      {/* MENU BAR */}
       <div className="absolute top-0 left-0 right-0 h-5 bg-white border-b border-black flex items-center px-1 text-[11px] z-[9999]">
         <MenuButton id="apple" openMenu={openMenu} onOpen={setOpenMenu} items={menuItems.apple} isApple />
         <MenuButton id="file" openMenu={openMenu} onOpen={setOpenMenu} items={menuItems.file} label="File" />
@@ -224,7 +224,6 @@ export default function MacDesktop() {
         <span className="ml-auto pr-1">🖥 Macintosh 128K</span>
       </div>
 
-      {/* DESKTOP ICONS */}
       <div className="absolute inset-0 pt-5">
         {icons.map(icon => (
           <button
@@ -245,7 +244,6 @@ export default function MacDesktop() {
         ))}
       </div>
 
-      {/* WINDOWS */}
       {windows.map(win => (
         <MacWindow
           key={win.id}
@@ -264,8 +262,6 @@ export default function MacDesktop() {
     </div>
   );
 }
-
-/* ---------- MENU BUTTON + DROPDOWN ---------- */
 
 function MenuButton({
   id, openMenu, onOpen, items, label, isApple,
@@ -330,8 +326,6 @@ function AppleIcon() {
   );
 }
 
-/* ---------- ICON VIEW (XOR + GHOST) ---------- */
-
 function IconView({
   art, label, selected, ghost, iconId,
 }: {
@@ -372,8 +366,6 @@ function IconView({
   );
 }
 
-/* ---------- WINDOW ---------- */
-
 function MacWindow({
   win, focused, onTitlePointerDown, onClose,
 }: {
@@ -388,7 +380,6 @@ function MacWindow({
       style={{ left: win.x, top: win.y, width: win.w, height: win.h, zIndex: win.z }}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      {/* TITLE BAR with blinds when focused */}
       <div
         onPointerDown={(e) => onTitlePointerDown(e, win)}
         className="relative h-[18px] border-b-2 border-black flex items-center justify-center cursor-move"
@@ -422,7 +413,6 @@ function MacWindow({
         )}
       </div>
 
-      {/* CONTENT + scroll rails */}
       <div className="flex-1 flex flex-col min-h-0">
         <div className="flex-1 flex min-h-0">
           <div className="flex-1 overflow-auto min-h-0">
@@ -431,20 +421,17 @@ function MacWindow({
             {win.appId === 'disco' && <DiscoContent />}
             {win.appId === 'papelera' && <PapeleraContent />}
           </div>
-          {/* Vertical scroll rail */}
           <div className="w-3 bg-[#D4D4D4] border-l border-black flex flex-col justify-between items-center py-0.5">
             <span className="text-[7px] leading-none">▲</span>
             <span className="text-[7px] leading-none">▼</span>
           </div>
         </div>
-        {/* Horizontal scroll rail */}
         <div className="h-3 bg-[#D4D4D4] border-t border-black flex items-center justify-between px-0.5">
           <span className="text-[7px] leading-none">◀</span>
           <span className="text-[7px] leading-none">▶</span>
         </div>
       </div>
 
-      {/* GROW BOX */}
       <div
         className="absolute bottom-0 right-0 w-3 h-3 pointer-events-none"
         style={{
@@ -454,8 +441,6 @@ function MacWindow({
     </div>
   );
 }
-
-/* ---------- CONTENT ---------- */
 
 function MacWriteContent() {
   return (
