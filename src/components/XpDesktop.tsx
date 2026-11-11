@@ -141,7 +141,7 @@ export default function XpDesktop() {
   if (shuttingDown) {
     return (
       /* AQUÍ TAMBIÉN CAMBIA EL ALTO A 600px */
-      <div className="w-full h-[600px] flex flex-col items-center justify-center bg-[#5A7EDC] text-white font-sans select-none">
+      <div className="w-full h-[460px] flex flex-col items-center justify-center bg-[#5A7EDC] text-white font-sans select-none">
         <div className="flex items-center gap-4 mb-8">
           <span className="text-4xl">🪟</span>
           <h2 className="text-3xl font-bold tracking-wide drop-shadow-md">Windows se está cerrando...</h2>
