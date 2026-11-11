@@ -565,7 +565,7 @@ function PhoneApp() {
   const startRing = () => {
     try {
       stopRing();
-      const audio = new Audio('/tone.mp3');
+      const audio = new Audio('/tono.mp3');
       audio.volume = 0.2;
       ringAudioRef.current = audio;
 
