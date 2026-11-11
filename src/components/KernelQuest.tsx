@@ -448,7 +448,7 @@ export default function KernelQuest() {
           setCoinsCollected(c => c + 1);
           e.collectedThisLevel++;
           spawnParticles(coin.x, coin.y, '#fbbf24', 5);
-          playSound('place', 0.2); // SONIDO MONEDA
+          playSound('coin', 0.2); // SONIDO MONEDA
           if (e.collectedThisLevel % 20 === 0) {
             p.health = Math.min(3, p.health + 1);
             setHp(p.health);
