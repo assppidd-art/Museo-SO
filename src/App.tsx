@@ -34,6 +34,7 @@ export default function App() {
           <Room key={room.id} room={room} index={i} />
         ))}
         <FutureRoom />
+        <OsSimulatorGame />
       </main>
       <Footer />
       <GlossaryModal open={glossaryOpen} onClose={() => setGlossaryOpen(false)} />
