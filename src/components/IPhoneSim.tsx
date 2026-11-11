@@ -616,7 +616,7 @@ function PhoneApp() {
   const endCall = () => {
     stopRing();
     try {
-      new Audio('/error.mp3').play().catch(() => {});
+      new Audio('/trancar.mp3').play().catch(() => {});
     } catch {}
     setCalling(false);
     setNumber('');
