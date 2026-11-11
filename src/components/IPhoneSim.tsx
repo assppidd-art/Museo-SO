@@ -619,7 +619,7 @@ const stopRing = () => {
   }
 };
 
-  const startCall = () => {
+  const startRing = () => {
   if (!number) return;
   setCalling(true);
   
