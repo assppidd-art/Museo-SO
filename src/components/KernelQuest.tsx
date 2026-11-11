@@ -106,7 +106,7 @@ const createLevels = (): LevelDef[] => [
 ];
 
 // ============================================================
-// COMPONENTE DE CINEMÁTICA
+// COMPONENTE DE CINEMÁTICA (CORREGIDO - ENTER/ESC + ESPACIO ADAPTADO)
 // ============================================================
 function Cinematic({ 
   type, levelIdx, onSkip, onContinue, score 
@@ -119,7 +119,7 @@ function Cinematic({
 }) {
   const [textIndex, setTextIndex] = useState(0);
   const [charIndex, setCharIndex] = useState(0);
-  const [showButton, setShowButton] = useState(false);
+  const [showContinue, setShowContinue] = useState(false);
   
   const levels = createLevels();
   const currentLevel = levels[levelIdx];
@@ -153,7 +153,6 @@ function Cinematic({
       `> ${currentLevel.cinematicData.fact}`,
       `> `,
       `> OBJETIVO: ${currentLevel.learn}`,
-      `> [Presiona CONTINUAR para empezar el nivel]`,
     ];
   } else if (type === 'boss') {
     title = 'ALERTA CRÍTICA';
@@ -167,20 +166,16 @@ function Cinematic({
       '> ',
       '> No hay vuelta atrás.',
       '> Solo tú puedes detenerlo.',
-      '> ',
-      '> [LUCHAR]',
     ];
   } else if (type === 'ending') {
     title = 'PID ASIGNADO';
     subtitle = 'MISIÓN CUMPLIDA';
     scripts = [
-      '> Cargando módulos del sistema...',
       '> Verificando integridad del Kernel... ✓',
       '> Restaurando línea de tiempo... ✓',
       '> ',
       '> El museo ha sido salvado.',
       '> Los virus han sido eliminados.',
-      '> El Kernel respira en paz.',
       '> ',
       '> FELICIDADES, PROCESO.',
       '> Tu PID es: 2024',
@@ -191,36 +186,48 @@ function Cinematic({
   // Efecto de máquina de escribir
   useEffect(() => {
     if (textIndex >= scripts.length) {
-      setShowButton(true);
+      setShowContinue(true);
       return;
     }
 
     const currentLine = scripts[textIndex];
     if (charIndex < currentLine.length) {
-      const timer = setTimeout(() => setCharIndex(c => c + 1), 25);
+      const timer = setTimeout(() => setCharIndex(c => c + 1), 20);
       return () => clearTimeout(timer);
     } else {
       const timer = setTimeout(() => {
         setTextIndex(t => t + 1);
         setCharIndex(0);
-      }, 200);
+      }, 150);
       return () => clearTimeout(timer);
     }
   }, [textIndex, charIndex, scripts]);
 
-  // Efecto de sonido
+  // CONTROL DE TECLADO: ENTER para continuar, ESC para saltar
   useEffect(() => {
-    try {
-      new Audio('/select.mp3').volume = 0.15;
-    } catch {}
-  }, [textIndex]);
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && showContinue) {
+        e.preventDefault();
+        onContinue();
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onSkip();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [showContinue, onContinue, onSkip]);
 
   const isRed = type === 'boss';
   const isGreen = type === 'intro';
   const isYellow = type === 'ending';
 
+  const accentColor = isRed ? 'text-red-400' : isYellow ? 'text-yellow-300' : 'text-green-400';
+  const borderColor = isRed ? 'border-red-500/50' : isYellow ? 'border-yellow-500/50' : 'border-green-500/30';
+
   return (
-    <div className={`absolute inset-0 z-50 flex flex-col items-center justify-center p-8 overflow-hidden ${
+    <div className={`absolute inset-0 z-50 flex flex-col p-3 md:p-5 overflow-hidden ${
       isRed ? 'bg-gradient-to-br from-red-950 via-black to-red-950' :
       isYellow ? 'bg-gradient-to-br from-yellow-950 via-black to-yellow-950' :
       'bg-black'
@@ -238,69 +245,66 @@ function Cinematic({
         }} />
       )}
 
-      {/* SKIP BUTTON */}
+      {/* Botón SKIP (pequeño, esquina) */}
       <button 
         onClick={onSkip}
-        className="absolute top-4 right-4 flex items-center gap-2 px-3 py-1.5 text-xs text-slate-500 hover:text-white border border-slate-700 hover:border-slate-500 rounded-lg transition-all z-20"
+        className="absolute top-2 right-2 flex items-center gap-1 px-2 py-1 text-[10px] text-slate-500 hover:text-white border border-slate-700 hover:border-slate-500 rounded transition-all z-20"
+        title="Saltar (ESC)"
       >
-        <SkipForward size={14} /> Saltar
+        <SkipForward size={10} /> ESC
       </button>
 
-      <div className="relative z-10 max-w-3xl w-full">
-        {/* Título */}
-        <div className="text-center mb-8">
-          <h1 className={`text-4xl md:text-6xl font-black mb-2 tracking-tight ${
+      {/* CONTENIDO PRINCIPAL (FLEX COLUMN, LLENA EL ESPACIO) */}
+      <div className="relative z-10 w-full h-full max-w-4xl mx-auto flex flex-col">
+        
+        {/* Título (más pequeño) */}
+        <div className="text-center shrink-0 mb-2">
+          <h1 className={`text-xl md:text-2xl font-black mb-1 tracking-tight ${
             isRed ? 'text-red-500 animate-pulse' : isYellow ? 'text-yellow-400' : isGreen ? 'text-green-400' : 'text-cyan-400'
-          }`} style={{ textShadow: isRed ? '0 0 40px rgba(239, 68, 68, 0.8)' : '0 0 30px currentColor' }}>
+          }`} style={{ textShadow: isRed ? '0 0 20px rgba(239, 68, 68, 0.8)' : '0 0 15px currentColor' }}>
             {title}
           </h1>
-          <p className={`text-sm font-mono tracking-[0.3em] ${
+          <p className={`text-[9px] md:text-[10px] font-mono tracking-[0.2em] ${
             isRed ? 'text-red-300' : isYellow ? 'text-yellow-200' : isGreen ? 'text-green-300' : 'text-cyan-300'
           }`}>
             {subtitle}
           </p>
         </div>
 
-        {/* Terminal */}
-        <div className={`bg-black/80 border-2 rounded-xl p-6 font-mono text-sm min-h-[300px] mb-8 ${
-          isRed ? 'border-red-500/50' : isYellow ? 'border-yellow-500/50' : 'border-green-500/30'
-        }`}>
+        {/* Terminal (flexible, auto-scroll si es necesario) */}
+        <div className={`flex-1 min-h-0 bg-black/80 border-2 rounded-lg p-2 md:p-3 font-mono text-[10px] md:text-[11px] overflow-y-auto ${borderColor}`}>
           {scripts.map((line, idx) => (
-            <div key={idx} className={`mb-1 ${
+            <div key={idx} className={`mb-0.5 leading-tight ${
               idx === textIndex 
-                ? (isRed ? 'text-red-400' : isYellow ? 'text-yellow-300' : 'text-green-400') 
+                ? accentColor
                 : idx < textIndex 
-                  ? (isRed ? 'text-red-700' : isYellow ? 'text-yellow-700' : 'text-green-800')
+                  ? (isRed ? 'text-red-800' : isYellow ? 'text-yellow-800' : 'text-green-800')
                   : 'text-transparent'
             }`}>
               {idx === textIndex ? line.slice(0, charIndex) : idx < textIndex ? line : ''}
               {idx === textIndex && charIndex < line.length && (
-                <span className={isRed ? 'text-red-400' : isYellow ? 'text-yellow-400' : 'text-green-400'}>▋</span>
+                <span className={accentColor}>▋</span>
               )}
             </div>
           ))}
         </div>
 
-        {/* Botón de continuar */}
-        {showButton && (
-          <div className="flex justify-center animate-fadeIn">
-            <button 
-              onClick={onContinue} 
-              className={`px-8 py-3 font-black rounded-xl flex items-center gap-2 transition-all hover:scale-105 ${
-                isRed 
-                  ? 'bg-red-500 hover:bg-red-400 text-white shadow-[0_0_30px_rgba(239,68,68,0.5)]' 
-                  : isYellow 
-                    ? 'bg-yellow-500 hover:bg-yellow-400 text-black shadow-[0_0_30px_rgba(251,191,36,0.5)]'
-                    : 'bg-cyan-500 hover:bg-cyan-400 text-black shadow-[0_0_30px_rgba(34,211,238,0.5)]'
-              }`}
+        {/* HINT DE ENTER (fijo abajo, clickeable en móvil) */}
+        <div className="shrink-0 h-10 flex items-center justify-center mt-2">
+          {showContinue ? (
+            <button
+              onClick={onContinue}
+              className={`flex items-center gap-2 text-[10px] md:text-xs font-mono animate-pulse hover:scale-105 transition-transform ${accentColor}`}
             >
-              {type === 'intro' && <>INICIAR MISIÓN <ArrowRight size={18} /></>}
-              {type === 'level' && <>COMENZAR NIVEL <ArrowRight size={18} /></>}
-              {type === 'boss' && <>¡LUCHAR! <Shield size={18} /></>}
-              {type === 'ending' && <>VER ESTADÍSTICAS <Trophy size={18} /></>}
+              <kbd className="px-2 py-1 rounded bg-slate-800 border border-slate-600 text-white font-bold">ENTER</kbd>
+              <span>para continuar</span>
             </button>
-          </div>
-        )}
+          ) : (
+            <div className="text-[10px] text-slate-600 font-mono">
+              [Presiona ENTER o ESPACIO al terminar]
+            </div>
+          )}
+        </div>
       </div>
 
       <style>{`
