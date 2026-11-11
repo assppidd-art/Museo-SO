@@ -695,11 +695,11 @@ export default function KernelQuest() {
       ctx.restore();
 
       // HUD
-      ctx.font = 'bold 14px monospace';
-      ctx.fillStyle = '#22d3ee'; ctx.textAlign = 'left';
-      ctx.fillText(`NIVEL ${currentLevelIdx + 1}/5`, 15, 25);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillText(`SCORE ${score}`, 15, 45);
+ctx.font = 'bold 14px monospace';
+ctx.fillStyle = lvl.playerColor; ctx.textAlign = 'left'; // ← CAMBIO
+ctx.fillText(`NIVEL ${currentLevelIdx + 1}/5`, 15, 25);
+ctx.fillStyle = '#fbbf24';
+ctx.fillText(`SCORE ${score}`, 15, 45);
 
       // TUTORIAL (Solo en nivel 1)
       if (currentLevelIdx === 0 && tutorialStep < 3) {
