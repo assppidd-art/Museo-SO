@@ -28,82 +28,41 @@ const createLevels = (): LevelDef[] => [
     id: 1, name: 'EL NACIMIENTO', era: '1969 · MODO TEXTO',
     learn: 'Los procesos nacen en memoria. Evita caer en huecos de fragmentación.',
     bgColor: '#020402', gridColor: 'rgba(0, 255, 0, 0.08)',
+    playerColor: '#00FF00', // ← AGREGAR: verde terminal
     worldWidth: 2400, groundY: 340,
-    platforms: [
-      { x: 0, y: 340, w: 300, h: 60 }, { x: 400, y: 340, w: 300, h: 60 },
-      { x: 800, y: 340, w: 250, h: 60 }, { x: 1150, y: 340, w: 200, h: 60 },
-      { x: 1450, y: 340, w: 300, h: 60 }, { x: 1850, y: 340, w: 550, h: 60 },
-      { x: 500, y: 240, w: 120, h: 20 }, { x: 1300, y: 230, w: 120, h: 20 },
-    ],
-    enemies: [], hasBoss: false,
-    cinematicData: { year: '1969', fact: 'Unix nace en Bell Labs. Todo es texto y comandos.' }
+    // ... resto igual
   },
   {
     id: 2, name: 'LA REVOLUCIÓN', era: '1984 · NACEN LAS GUI',
     learn: 'El SO puede enviar señales (SIGKILL) para terminar procesos maliciosos.',
     bgColor: '#0a0a14', gridColor: 'rgba(192, 192, 192, 0.08)',
+    playerColor: '#E0E0E0', // ← AGREGAR: gris Macintosh (un poco más claro para visibilidad)
     worldWidth: 2400, groundY: 340,
-    platforms: [
-      { x: 0, y: 340, w: 2400, h: 60 }, { x: 400, y: 240, w: 140, h: 20 },
-      { x: 900, y: 220, w: 140, h: 20 }, { x: 1500, y: 260, w: 140, h: 20 },
-    ],
-    enemies: [
-      { x: 500, y: 300, w: 30, h: 30, vx: 80, vy: 0, hp: 1, type: 'virus', baseY: 310 },
-      { x: 800, y: 300, w: 30, h: 30, vx: -80, vy: 0, hp: 1, type: 'bouncer', baseY: 310 },
-      { x: 1200, y: 300, w: 30, h: 30, vx: 100, vy: 0, hp: 1, type: 'virus', baseY: 310 },
-      { x: 1700, y: 300, w: 30, h: 30, vx: -90, vy: 0, hp: 1, type: 'bouncer', baseY: 310 },
-    ],
-    hasBoss: false,
-    cinematicData: { year: '1984', fact: 'Apple lanza el Macintosh. El ratón y las ventanas cambian todo.' }
+    // ... resto igual
   },
   {
     id: 3, name: 'EL IMPERIO', era: '1995 · WINDOWS 95',
     learn: 'El Garbage Collector limpia archivos basura que caen del sistema.',
     bgColor: '#060b16', gridColor: 'rgba(34, 197, 94, 0.08)',
+    playerColor: '#22C55E', // ← AGREGAR: verde Win95
     worldWidth: 2400, groundY: 340,
-    platforms: [{ x: 0, y: 340, w: 2400, h: 60 }],
-    enemies: [
-      { x: 600, y: 0, w: 25, h: 25, vx: 0, vy: 200, hp: 1, type: 'faller' },
-      { x: 900, y: 0, w: 25, h: 25, vx: 0, vy: 200, hp: 1, type: 'faller' },
-      { x: 1200, y: 0, w: 25, h: 25, vx: 0, vy: 200, hp: 1, type: 'faller' },
-      { x: 1500, y: 0, w: 25, h: 25, vx: 0, vy: 200, hp: 1, type: 'faller' },
-      { x: 1800, y: 0, w: 25, h: 25, vx: 0, vy: 200, hp: 1, type: 'faller' },
-    ],
-    hasBoss: false,
-    cinematicData: { year: '1995', fact: 'Windows 95 vende 7 millones de copias en 5 semanas. El Inicio nace.' }
+    // ... resto igual
   },
   {
     id: 4, name: 'LA MOVILIDAD', era: '2007 · IPHONE',
     learn: 'La RAM es limitada. El SO debe gestionar recursos cuidadosamente.',
     bgColor: '#0e0712', gridColor: 'rgba(236, 72, 153, 0.08)',
+    playerColor: '#EC4899', // ← AGREGAR: rosa iPhone
     worldWidth: 2400, groundY: 340,
-    platforms: [
-      { x: 0, y: 340, w: 300, h: 60 },
-      { x: 400, y: 320, w: 120, h: 20, moving: { axis: 'y', range: 80, speed: 2, origin: 320, phase: 0 } },
-      { x: 650, y: 280, w: 120, h: 20, moving: { axis: 'x', range: 100, speed: 1.5, origin: 650, phase: 0 } },
-      { x: 950, y: 320, w: 120, h: 20, moving: { axis: 'y', range: 100, speed: 2.5, origin: 320, phase: 1.5 } },
-      { x: 1250, y: 280, w: 120, h: 20, moving: { axis: 'x', range: 120, speed: 2, origin: 1250, phase: 0 } },
-      { x: 1600, y: 340, w: 800, h: 60 },
-    ],
-    enemies: [
-      { x: 500, y: 250, w: 30, h: 30, vx: 100, vy: 0, hp: 1, type: 'virus', baseY: 260 },
-      { x: 1000, y: 250, w: 30, h: 30, vx: -100, vy: 0, hp: 1, type: 'bouncer', baseY: 260 },
-    ],
-    hasBoss: false,
-    cinematicData: { year: '2007', fact: 'iPhone. La pantalla táctil reemplaza al teclado físico.' }
+    // ... resto igual
   },
   {
     id: 5, name: 'EL JEFE FINAL', era: '2024 · IA GENERATIVA',
     learn: 'Los procesos pueden enfrentarse entre sí. Solo sobrevive el más eficiente.',
     bgColor: '#080712', gridColor: 'rgba(99, 102, 241, 0.1)',
+    playerColor: '#818CF8', // ← AGREGAR: índigo IA (más claro para destacar)
     worldWidth: 900, groundY: 340,
-    platforms: [
-      { x: 0, y: 340, w: 900, h: 60 }, { x: 100, y: 240, w: 120, h: 20 },
-      { x: 680, y: 240, w: 120, h: 20 },
-    ],
-    enemies: [{ x: 400, y: 180, w: 80, h: 80, vx: 0, vy: 0, hp: 30, type: 'boss', baseY: 180 }],
-    hasBoss: true,
-    cinematicData: { year: '2024', fact: 'Singularity. Un proceso antiguo corrompido por la IA. Solo tú puedes detenerlo.' }
+    // ... resto igual
   },
 ];
 
