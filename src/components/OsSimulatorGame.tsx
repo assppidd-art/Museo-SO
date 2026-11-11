@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Cpu, Play, RefreshCw, Trophy, CheckCircle2, XCircle, Timer } from 'lucide-react';
+import { Cpu, Play, RefreshCw, Trophy, CheckCircle2, XCircle } from 'lucide-react';
 
 type Algo = 'FCFS' | 'SJF' | 'PRIORITY';
 
@@ -7,9 +7,9 @@ interface Process {
   id: string;
   name: string;
   emoji: string;
-  arrival: number; // Para FCFS
-  burst: number;   // Para SJF
-  priority: number; // Para Prioridades
+  arrival: number; 
+  burst: number;   
+  priority: number; 
   color: string;
 }
 
@@ -53,7 +53,7 @@ const LEVELS = [
 ];
 
 export default function OsSimulatorGame() {
-  const [gameState, setGameState] = useState<'idle' | 'playing' | 'won'>('idle');
+  const [gameState, setGameState] = useState<'idle' | 'playing' | 'won' | 'gameover'>('idle');
   const [levelIndex, setLevelIndex] = useState(0);
   const [queue, setQueue] = useState<Process[]>([]);
   const [cpuProcess, setCpuProcess] = useState<Process | null>(null);
@@ -68,13 +68,22 @@ export default function OsSimulatorGame() {
     try { new Audio(`/${sound}.mp3`).play().catch(() => {}); } catch (e) {}
   };
 
+  // Corrección 1: Evaluar derrota si las vidas llegan a 0
+  useEffect(() => {
+    if (lives <= 0 && gameState === 'playing') {
+      setGameState('gameover');
+      playSound('bsod_crash');
+    }
+  }, [lives, gameState]);
+
   const startLevel = (index: number) => {
     setLevelIndex(index);
-    setQueue([...LEVELS[index].processes].sort(() => Math.random() - 0.5)); // Desordenados visualmente
+    setQueue([...LEVELS[index].processes].sort(() => Math.random() - 0.5)); 
     setCpuProcess(null);
     setLives(3);
     setScore(0);
     setIsAnimating(false);
+    setErrorId(null);
     setGameState('playing');
     playSound('select');
   };
@@ -82,17 +91,16 @@ export default function OsSimulatorGame() {
   const handleProcessClick = (proc: Process) => {
     if (isAnimating || gameState !== 'playing') return;
 
-    // Lógica del Planificador
-    let correctValue = Infinity;
-    currentLevel.processes.forEach(p => {
+    // Corrección 2: Calcular el valor mínimo basado en la COLA ACTUAL, no en la lista original
+    let minValue = Infinity;
+    queue.forEach(p => {
       const val = p[currentLevel.dataKey] as number;
-      if (val < correctValue) correctValue = val;
+      if (val < minValue) minValue = val;
     });
 
-    const isCorrect = proc[currentLevel.dataKey] === correctValue;
+    const isCorrect = proc[currentLevel.dataKey] === minValue;
 
     if (isCorrect) {
-      // ACIERTO
       setIsAnimating(true);
       setQueue(prev => prev.filter(p => p.id !== proc.id));
       setCpuProcess(proc);
@@ -103,28 +111,27 @@ export default function OsSimulatorGame() {
         setCpuProcess(null);
         setIsAnimating(false);
         
-        // Verificar si ganó el nivel
+        // Corrección 3: Verificar victoria usando la cola previa al clic
         if (queue.length === 1) {
           if (levelIndex < LEVELS.length - 1) {
-            setTimeout(() => startLevel(levelIndex + 1), 500);
+            startLevel(levelIndex + 1);
           } else {
             setGameState('won');
             playSound('victory');
           }
         }
-      }, 1500); // Tiempo en la CPU
+      }, 1500); 
     } else {
-      // ERROR
+      // Corrección 4: Bloquear clics rápidos al fallar para no perder todas las vidas de golpe
+      setIsAnimating(true);
       setErrorId(proc.id);
       setLives(l => l - 1);
       playSound('error');
       
-      setTimeout(() => setErrorId(null), 500);
-
-      if (lives - 1 <= 0) {
-        setTimeout(() => setGameState('idle'), 800);
-        playSound('bsod_crash');
-      }
+      setTimeout(() => {
+        setErrorId(null);
+        setIsAnimating(false);
+      }, 500);
     }
   };
 
@@ -255,6 +262,18 @@ export default function OsSimulatorGame() {
             <p className="text-slate-300 mb-8">Has completado los 3 niveles y dominado los algoritmos de planificación.</p>
             <button onClick={() => setGameState('idle')} className="w-full py-4 bg-green-500 hover:bg-green-400 text-black font-bold text-lg rounded-xl transition-all flex items-center justify-center gap-2">
               <RefreshCw size={20} /> Jugar de Nuevo
+            </button>
+          </div>
+        )}
+
+        {/* PANTALLA DE DERROTA (GAME OVER) */}
+        {gameState === 'gameover' && (
+          <div className="bg-[#0f172a] border-2 border-red-500 rounded-2xl p-10 max-w-lg w-full text-center animate-fadeIn shadow-[0_0_50px_rgba(239,68,68,0.2)]">
+            <XCircle size={64} className="mx-auto text-red-500 mb-6" />
+            <h3 className="text-2xl font-bold text-white mb-2">Sistema Colapsado</h3>
+            <p className="text-slate-300 mb-8">Has cometido demasiados errores en la planificación. La CPU se ha bloqueado.</p>
+            <button onClick={() => startLevel(levelIndex)} className="w-full py-4 bg-red-500 hover:bg-red-400 text-white font-bold text-lg rounded-xl transition-all flex items-center justify-center gap-2">
+              <RefreshCw size={20} /> Reintentar Nivel
             </button>
           </div>
         )}
