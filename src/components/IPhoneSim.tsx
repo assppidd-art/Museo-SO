@@ -621,7 +621,8 @@ const stopRing = () => {
 
   const startRing = () => {
   if (!number) return;
-  setCalling(true);
+  setCalling(true)
+  startRing() ;
   
   try {
     new Audio('/tono.mp3').play().catch(() => {});
@@ -633,7 +634,7 @@ const stopRing = () => {
   }, 3000);
 };
 
-  if (calling) {
+ if (calling) {
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-between bg-black pt-[80px] pb-[60px] text-white">
       <div className="text-center">
@@ -642,8 +643,8 @@ const stopRing = () => {
       </div>
       <button 
         onClick={() => { 
-          // 🔊 SONIDO DE COLGAR
-          try { new Audio('/error.mp3').play().catch(() => {}); } catch {}
+          stopRing(); // 🔇 Detener el sonido de llamada
+          try { new Audio('/error.mp3').play().catch(() => {}); } catch {} // 🔊 Sonido de colgar
           setCalling(false); 
           setNumber(''); 
         }} 
