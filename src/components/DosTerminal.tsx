@@ -204,7 +204,7 @@ export default function DosTerminal() {
       {/* AQUÍ ESTÁ EL CAMBIO DE ALTURA (h-[460px] sm:h-[500px]) */}
       <div
         ref={scrollRef}
-        className="relative h-[260px] sm:h-[300px] overflow-y-auto p-4 text-[14px] sm:text-[15px] leading-[1.6] text-[#33FF33]"
+        className="relative h-[380px] sm:h-[420px] overflow-y-auto p-4 text-[14px] sm:text-[15px] leading-[1.6] text-[#33FF33]"
         style={{ textShadow: '0 0 6px rgba(51,255,51,0.55)' }}
       >
         {history.map((line, i) => {
