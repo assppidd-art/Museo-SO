@@ -571,6 +571,8 @@ function playDTMF(key: string) {
 function PhoneApp() {
   const [number, setNumber] = useState('');
   const [calling, setCalling] = useState(false);
+  const ringAudioRef = useRef<HTMLAudioElement | null>(null);
+  const ringIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleDial = (num: string) => {
   if (number.length < 12) {
