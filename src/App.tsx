@@ -34,7 +34,7 @@ export default function App() {
           <Room key={room.id} room={room} index={i} />
         ))}
         <FutureRoom />
-        <DefiendeElKernel /> { }
+        <KernelQuest /> { }
       </main>
       <Footer />
       <GlossaryModal open={glossaryOpen} onClose={() => setGlossaryOpen(false)} />
