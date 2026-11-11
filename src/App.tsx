@@ -3,6 +3,7 @@ import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
 import Room from '@/components/Room';
 import FutureRoom from '@/components/FutureRoom';
+import FutureRoom from '@/components/OsSimulatorGame';
 import Footer from '@/components/Footer';
 import GlossaryModal from '@/components/GlossaryModal';
 import { rooms } from '@/museumData';
