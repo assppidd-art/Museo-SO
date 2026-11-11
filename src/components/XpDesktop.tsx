@@ -615,46 +615,74 @@ function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
     );
   }
 
-  // VISTA: UNIDAD DE DVD
+    // --- VISTA: UNIDAD DE DVD (COMPACTA) ---
   if (view === 'dvd') {
     return (
       <div className="flex flex-col h-full bg-[#ECE9D8] text-black font-sans">
-        <div className="bg-[#ECE9D8] border-b border-gray-400 px-2 py-1 flex items-center justify-between text-[11px]">
+        <div className="bg-[#ECE9D8] border-b border-gray-400 px-2 py-0.5 flex items-center justify-between text-[10px]">
           <span className="font-bold text-[#003399]">📍 Unidad de DVD (D:)</span>
-          <button onClick={() => setView('mi-pc')} className="text-blue-600 hover:underline">← Volver a Mi PC</button>
+          <button onClick={() => setView('mi-pc')} className="text-blue-600 hover:underline">← Volver</button>
         </div>
-        <div className="p-4 flex-1 flex flex-col items-center justify-center">
-          <div className="w-64 h-32 bg-[#C0C0C0] border-4 border-gray-400 rounded shadow-inner relative flex flex-col items-center justify-center overflow-hidden">
-            <div className="text-2xl mb-2">{dvdInserted ? '💿' : '📀'}</div>
-            <div className="text-xs font-bold text-gray-600">Unidad D:</div>
-            <div className={`absolute bottom-0 left-0 right-0 bg-[#A0A0A0] border-t border-gray-500 transition-all duration-500 flex items-center justify-center ${dvdTrayOpen ? 'h-16' : 'h-0'}`}>
-              {dvdTrayOpen && (
-                <div className="flex flex-col items-center justify-center w-full h-full">
-                  {dvdInserted ? (
-                    <button onClick={() => setDvdInserted(false)} className="w-16 h-16 bg-white rounded-full border-2 border-gray-400 flex items-center justify-center shadow hover:bg-gray-100">
-                      <div className="w-4 h-4 bg-gray-300 rounded-full border border-gray-400"></div>
-                    </button>
-                  ) : (
-                    <div className="w-16 h-16 rounded-full border-2 border-dashed border-gray-500 flex items-center justify-center text-xs text-gray-500">Vacío</div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-          <button onClick={handleDvdToggle} className="mt-8 px-6 py-2 bg-gradient-to-b from-[#C0C0C0] to-[#909090] text-black font-bold text-xs rounded border border-gray-500 shadow active:scale-95">
-            {dvdTrayOpen ? 'Cerrar Bandeja' : 'Abrir Bandeja'}
-          </button>
-          <div className="w-full max-w-md mt-6 bg-white border border-gray-400 h-32 overflow-y-auto">
-            <div className="bg-gray-200 px-2 py-1 text-xs font-bold border-b border-gray-400">Contenido del DVD</div>
-            {dvdInserted && !dvdTrayOpen ? (
-              <div className="p-2">
-                <div className="flex items-center gap-2 mb-2 hover:bg-blue-100 p-1 cursor-pointer"><span className="text-xl">🎵</span><span className="text-xs font-semibold">Pista_Audio_01.cda</span></div>
-                <div className="flex items-center gap-2 hover:bg-blue-100 p-1 cursor-pointer"><span className="text-xl">🎵</span><span className="text-xs font-semibold">Pista_Audio_02.cda</span></div>
+
+        <div className="flex-1 flex flex-row p-2 gap-3 overflow-hidden items-center justify-center">
+          
+          {/* Visual de la Unidad (Lado izquierdo, más horizontal) */}
+          <div className="flex flex-col items-center">
+            <div className="w-40 h-20 bg-[#C0C0C0] border-2 border-gray-400 rounded shadow-inner relative flex flex-col items-center justify-center overflow-hidden">
+              <div className="text-xl leading-none mb-1">{dvdInserted ? '💿' : '📀'}</div>
+              <div className="text-[9px] font-bold text-gray-600">Unidad D:</div>
+
+              {/* Bandeja deslizante */}
+              <div 
+                className={`absolute bottom-0 left-0 right-0 bg-[#A0A0A0] border-t border-gray-500 transition-all duration-500 flex items-center justify-center ${
+                  dvdTrayOpen ? 'h-12' : 'h-0'
+                }`}
+              >
+                {dvdTrayOpen && (
+                  <div className="flex flex-col items-center justify-center w-full h-full">
+                    {dvdInserted ? (
+                      <button onClick={() => setDvdInserted(false)} className="w-10 h-10 bg-white rounded-full border-2 border-gray-400 flex items-center justify-center shadow hover:bg-gray-100">
+                        <div className="w-3 h-3 bg-gray-300 rounded-full border border-gray-400"></div>
+                      </button>
+                    ) : (
+                      <div className="w-10 h-10 rounded-full border border-dashed border-gray-500 flex items-center justify-center text-[8px] text-gray-500">Vacío</div>
+                    )}
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="text-center text-gray-500 text-xs mt-8 italic">{dvdTrayOpen ? 'Por favor, inserte un disco en la bandeja.' : 'Inserte un disco para ver su contenido.'}</div>
-            )}
+            </div>
+
+            <button 
+              onClick={handleDvdToggle}
+              className="mt-4 px-3 py-1 bg-gradient-to-b from-[#C0C0C0] to-[#909090] text-black text-[9px] font-bold rounded border border-gray-500 shadow-sm active:scale-95 whitespace-nowrap"
+            >
+              {dvdTrayOpen ? 'Cerrar Bandeja' : 'Abrir Bandeja'}
+            </button>
           </div>
+
+          {/* Contenido del DVD (Lado derecho) */}
+          <div className="w-48 bg-white border border-gray-400 h-32 flex flex-col">
+             <div className="bg-gray-200 px-1 py-0.5 text-[9px] font-bold border-b border-gray-400">Contenido</div>
+             <div className="flex-1 overflow-y-auto p-1">
+               {dvdInserted && !dvdTrayOpen ? (
+                 <div className="flex flex-col gap-1">
+                   <div className="flex items-center gap-1 hover:bg-blue-100 p-0.5 cursor-pointer rounded">
+                     <span className="text-sm">🎵</span>
+                     <span className="text-[9px] font-semibold truncate">Audio_01.cda</span>
+                   </div>
+                   <div className="flex items-center gap-1 hover:bg-blue-100 p-0.5 cursor-pointer rounded">
+                     <span className="text-sm">🎵</span>
+                     <span className="text-[9px] font-semibold truncate">Audio_02.cda</span>
+                   </div>
+                 </div>
+               ) : (
+                 <div className="text-center text-gray-400 text-[9px] mt-10 italic px-1 leading-tight">
+                   {dvdTrayOpen ? 'Inserte disco' : 'Disco no insertado'}
+                 </div>
+               )}
+             </div>
+          </div>
+
         </div>
       </div>
     );
