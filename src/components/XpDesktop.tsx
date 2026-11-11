@@ -623,8 +623,456 @@ function formatTime(p: number): string {
 }
 
 function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
-  const [view, setView] = useState<'home' | 'mi-pc' | 'favoritos' | 'procesos' | 'trabajo'>('home');
+  const [view, setView] = useState<'home' | 'mi-pc' | 'favoritos' | 'procesos' | 'trabajo' | 'disco' | 'dvd' | 'impresora'>('home');
   const [previewFile, setPreviewFile] = useState<string | null>(null);
+
+  // --- ESTADOS PARA DVD ---
+  const [dvdInserted, setDvdInserted] = useState(false);
+  const [dvdTrayOpen, setDvdTrayOpen] = useState(false);
+
+  // --- ESTADOS PARA IMPRESORA ---
+  const [printQueue, setPrintQueue] = useState<{id: number, name: string, progress: number}[]>([]);
+  const [isPrinting, setIsPrinting] = useState(false);
+
+  // --- ESTADOS PARA PROCESOS ---
+  interface Process {
+    pid: number; name: string; state: 'Ejecutando' | 'Listo' | 'Bloqueado' | 'Terminado'; priority: number;
+  }
+  const [processes, setProcesses] = useState<Process[]>([
+    { pid: 1024, name: 'Explorer.exe', state: 'Ejecutando', priority: 1 },
+    { pid: 2048, name: 'MediaPlayer.exe', state: 'Listo', priority: 2 },
+    { pid: 3072, name: 'Antivirus.exe', state: 'Bloqueado', priority: 3 },
+  ]);
+
+  useEffect(() => {
+    if (view !== 'procesos') return;
+    const interval = setInterval(() => {
+      setProcesses(prev => {
+        const listos = prev.filter(p => p.state === 'Listo');
+        const ejecutando = prev.filter(p => p.state === 'Ejecutando');
+        if (ejecutando.length > 0 && listos.length > 0) {
+          const current = ejecutando[0];
+          const next = listos[0];
+          return prev.map(p => {
+            if (p.pid === current.pid) return { ...p, state: 'Listo' };
+            if (p.pid === next.pid) return { ...p, state: 'Ejecutando' };
+            return p;
+          });
+        }
+        return prev;
+      });
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [view]);
+
+  // --- SIMULADOR DE IMPRESIÓN ---
+  useEffect(() => {
+    if (!isPrinting || printQueue.length === 0) return;
+    const interval = setInterval(() => {
+      setPrintQueue(prev => {
+        if (prev.length === 0) return [];
+        const newQueue = [...prev];
+        newQueue[0].progress += 5;
+        if (newQueue[0].progress >= 100) {
+          newQueue.shift();
+          if (newQueue.length === 0) setIsPrinting(false);
+        }
+        return newQueue;
+      });
+    }, 300);
+    return () => clearInterval(interval);
+  }, [isPrinting, printQueue]);
+
+  const playSound = (sound: string, vol = 0.4) => {
+    try {
+      const audio = new Audio(`/${sound}.mp3`);
+      audio.volume = vol;
+      audio.play().catch(() => {});
+    } catch {}
+  };
+
+  const handlePrint = () => {
+    playSound('select');
+    const newDoc = { id: Date.now(), name: `Documento_${printQueue.length + 1}.doc`, progress: 0 };
+    setPrintQueue([...printQueue, newDoc]);
+    setIsPrinting(true);
+  };
+
+  const handleDvdToggle = () => {
+    playSound('xp-click');
+    setDvdTrayOpen(!dvdTrayOpen);
+    if (dvdTrayOpen && dvdInserted) {
+      // Si está cerrando y hay disco
+      setTimeout(() => playSound('select'), 500);
+    }
+  };
+
+  const itemsHome = [
+    { icon: '📄', name: 'Curriculum.doc', desc: 'Documento de Word', type: 'word' },
+    { icon: '📊', name: 'Presupuesto.xls', desc: 'Hoja de cálculo', type: 'excel' },
+    { icon: '🖼️', name: 'Foto vacaciones.jpg', desc: 'Imagen JPEG', type: 'image' },
+    { icon: '🎵', name: 'Playlist.m3u', desc: 'Lista de reproducción', type: 'audio' },
+    { icon: '📁', name: 'Trabajo', desc: 'Carpeta', type: 'folder' },
+  ];
+
+  const itemsTrabajo = [
+    { icon: '📄', name: 'Informe_Final.docx', desc: 'Documento de Word', type: 'word' },
+    { icon: '📊', name: 'Gastos_2024.xls', desc: 'Hoja de cálculo', type: 'excel' },
+    { icon: '📁', name: '..', desc: 'Volver atrás', type: 'back' },
+  ];
+
+  const itemsMiPC = [
+    { icon: '💾', name: 'Disco Local (C:)', desc: 'Sistema', type: 'disco' },
+    { icon: '💿', name: 'Unidad de DVD (D:)', desc: 'Vacía', type: 'dvd' },
+    { icon: '🖨️', name: 'Impresora', desc: 'Lista', type: 'impresora' },
+  ];
+
+  const itemsDisco = [
+    { icon: '📁', name: 'WINDOWS', desc: 'Carpeta de sistema' },
+    { icon: '📁', name: 'Archivos de programa', desc: 'Carpeta' },
+    { icon: '📁', name: 'Documents and Settings', desc: 'Carpeta' },
+    { icon: '📄', name: 'boot.ini', desc: 'Archivo de configuración' },
+    { icon: '📄', name: 'NTDETECT.COM', desc: 'Archivo de sistema' },
+  ];
+
+  const currentItems = view === 'home' ? itemsHome : view === 'trabajo' ? itemsTrabajo : view === 'mi-pc' ? itemsMiPC : [];
+
+  const handleFileClick = (file: any) => {
+    if (file.type === 'folder') {
+      if (file.name === 'Trabajo') setView('trabajo');
+      return;
+    }
+    if (file.type === 'back') {
+      setView('home');
+      return;
+    }
+    if (file.type === 'audio') {
+      openApp('player');
+      return;
+    }
+    setPreviewFile(file.type);
+  };
+
+  const handlePCClick = (item: any) => {
+    if (item.type === 'disco') {
+      playSound('xp-click');
+      setView('disco');
+    } else if (item.type === 'dvd') {
+      playSound('xp-click');
+      setView('dvd');
+    } else if (item.type === 'impresora') {
+      playSound('xp-click');
+      setView('impresora');
+    }
+  };
+
+  // --- VISTA: IMPRESORA ---
+  if (view === 'impresora') {
+    return (
+      <div className="flex flex-col h-full bg-[#ECE9D8] text-black font-sans">
+        <div className="bg-[#ECE9D8] border-b border-gray-400 px-2 py-1 flex items-center justify-between text-[11px]">
+          <span className="font-bold text-[#003399]">📍 Impresora</span>
+          <button onClick={() => setView('mi-pc')} className="text-blue-600 hover:underline">← Volver a Mi PC</button>
+        </div>
+        
+        <div className="p-4 flex-1 flex flex-col items-center">
+          {/* Visual de la Impresora */}
+          <div className="w-48 h-32 bg-gray-300 border-4 border-gray-500 rounded-t-xl relative shadow-lg mt-4">
+            <div className="absolute top-2 left-2 right-2 h-8 bg-gray-800 rounded flex items-center justify-center text-green-400 text-xs font-mono">
+              {isPrinting ? 'IMPRIMIENDO...' : 'LISTA'}
+            </div>
+            {/* Hoja de papel saliendo */}
+            <div className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-32 bg-white border border-gray-400 transition-all duration-300 flex flex-col items-center pt-2 ${isPrinting && printQueue.length > 0 ? 'h-24' : 'h-2'}`}>
+               {isPrinting && printQueue.length > 0 && (
+                 <>
+                   <div className="w-24 h-1 bg-gray-300 mb-1"></div>
+                   <div className="w-20 h-1 bg-gray-300 mb-1"></div>
+                   <div className="w-24 h-1 bg-gray-300"></div>
+                 </>
+               )}
+            </div>
+            <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-48 h-4 bg-gray-400 border-x-4 border-b-4 border-gray-500 rounded-b-lg"></div>
+          </div>
+
+          <button 
+            onClick={handlePrint}
+            className="mt-12 px-6 py-2 bg-gradient-to-b from-[#5BA8F0] to-[#0A5BD0] text-white font-bold rounded shadow-md active:scale-95 border border-blue-900"
+          >
+            Imprimir página de prueba
+          </button>
+
+          {/* Cola de impresión */}
+          <div className="w-full max-w-md mt-6 bg-white border border-gray-400 h-32 overflow-y-auto">
+            <div className="bg-gray-200 px-2 py-1 text-xs font-bold border-b border-gray-400 flex justify-between">
+              <span>Cola de impresión</span>
+              <span>{printQueue.length} documento(s)</span>
+            </div>
+            {printQueue.map((doc, i) => (
+              <div key={doc.id} className="px-2 py-1 text-xs flex flex-col border-b border-gray-100">
+                <div className="flex justify-between mb-1">
+                  <span>{doc.name}</span>
+                  <span>{i === 0 && isPrinting ? 'Imprimiendo...' : 'En espera'}</span>
+                </div>
+                <div className="w-full h-1.5 bg-gray-200 rounded overflow-hidden">
+                  <div className="h-full bg-blue-500 transition-all" style={{ width: `${doc.progress}%` }}></div>
+                </div>
+              </div>
+            ))}
+            {printQueue.length === 0 && (
+              <div className="text-center text-gray-500 text-xs mt-8 italic">La impresora está en espera.</div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // --- VISTA: UNIDAD DE DVD ---
+  if (view === 'dvd') {
+    return (
+      <div className="flex flex-col h-full bg-[#ECE9D8] text-black font-sans">
+        <div className="bg-[#ECE9D8] border-b border-gray-400 px-2 py-1 flex items-center justify-between text-[11px]">
+          <span className="font-bold text-[#003399]">📍 Unidad de DVD (D:)</span>
+          <button onClick={() => setView('mi-pc')} className="text-blue-600 hover:underline">← Volver a Mi PC</button>
+        </div>
+
+        <div className="p-4 flex-1 flex flex-col items-center justify-center">
+          {/* Visual de la Unidad */}
+          <div className="w-64 h-32 bg-[#C0C0C0] border-4 border-gray-400 rounded shadow-inner relative flex flex-col items-center justify-center overflow-hidden">
+            <div className="text-2xl mb-2">{dvdInserted ? '💿' : '📀'}</div>
+            <div className="text-xs font-bold text-gray-600">Unidad D:</div>
+
+            {/* Bandeja */}
+            <div 
+              className={`absolute bottom-0 left-0 right-0 bg-[#A0A0A0] border-t border-gray-500 transition-all duration-500 flex items-center justify-center ${
+                dvdTrayOpen ? 'h-16' : 'h-0'
+              }`}
+            >
+              {dvdTrayOpen && (
+                <div className="flex flex-col items-center justify-center w-full h-full">
+                  {dvdInserted ? (
+                    <button onClick={() => setDvdInserted(false)} className="w-16 h-16 bg-white rounded-full border-2 border-gray-400 flex items-center justify-center shadow hover:bg-gray-100">
+                      <div className="w-4 h-4 bg-gray-300 rounded-full border border-gray-400"></div>
+                    </button>
+                  ) : (
+                    <div className="w-16 h-16 rounded-full border-2 border-dashed border-gray-500 flex items-center justify-center text-xs text-gray-500">
+                      Vacío
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <button 
+            onClick={handleDvdToggle}
+            className="mt-8 px-6 py-2 bg-gradient-to-b from-[#C0C0C0] to-[#909090] text-black font-bold text-xs rounded border border-gray-500 shadow active:scale-95"
+          >
+            {dvdTrayOpen ? 'Cerrar Bandeja' : 'Abrir Bandeja'}
+          </button>
+
+          {/* Contenido */}
+          <div className="w-full max-w-md mt-6 bg-white border border-gray-400 h-32 overflow-y-auto">
+             <div className="bg-gray-200 px-2 py-1 text-xs font-bold border-b border-gray-400">Contenido del DVD</div>
+             {dvdInserted && !dvdTrayOpen ? (
+               <div className="p-2">
+                 <div className="flex items-center gap-2 mb-2 hover:bg-blue-100 p-1 cursor-pointer">
+                   <span className="text-xl">🎵</span>
+                   <span className="text-xs font-semibold">Pista_Audio_01.cda</span>
+                 </div>
+                 <div className="flex items-center gap-2 hover:bg-blue-100 p-1 cursor-pointer">
+                   <span className="text-xl">🎵</span>
+                   <span className="text-xs font-semibold">Pista_Audio_02.cda</span>
+                 </div>
+               </div>
+             ) : (
+               <div className="text-center text-gray-500 text-xs mt-8 italic">
+                 {dvdTrayOpen ? 'Por favor, inserte un disco en la bandeja.' : 'Inserte un disco para ver su contenido.'}
+               </div>
+             )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // --- VISTA: DISCO LOCAL ---
+  if (view === 'disco') {
+    return (
+      <div className="flex flex-col h-full bg-[#ECE9D8] text-black font-sans">
+        <div className="bg-[#ECE9D8] border-b border-gray-400 px-2 py-1 flex items-center justify-between text-[11px]">
+          <span className="font-bold text-[#003399]">📍 Disco Local (C:)</span>
+          <button onClick={() => setView('mi-pc')} className="text-blue-600 hover:underline">← Volver a Mi PC</button>
+        </div>
+        
+        <div className="flex-1 p-3 bg-white overflow-y-auto">
+          <div className="grid grid-cols-2 gap-4">
+            {itemsDisco.map((it) => (
+              <div key={it.name} className="flex items-center gap-2 p-1.5 hover:bg-[#316AC5] hover:text-white rounded cursor-pointer group">
+                <span className="text-3xl drop-shadow-sm">{it.icon}</span>
+                <div className="leading-tight">
+                  <div className="text-[12px]">{it.name}</div>
+                  <div className="text-[10px] opacity-70 group-hover:opacity-90">{it.desc}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        
+        {/* Barra de estado del disco */}
+        <div className="bg-[#ECE9D8] border-t border-gray-400 px-3 py-1 text-[10px] text-gray-600">
+          Espacio libre: 15.2 GB de 40 GB
+        </div>
+      </div>
+    );
+  }
+
+  // --- VISTA: PROCESOS (Mantenida) ---
+  if (view === 'procesos') {
+    return (
+      <div className="flex flex-col h-full bg-[#F0F0F0]">
+        <div className="bg-[#ECE9D8] border-b border-gray-400 px-2 py-1 flex items-center justify-between text-[11px]">
+          <span className="font-bold text-[#003399]">📍 Administrador de Tareas</span>
+          <button onClick={() => setView('mi-pc')} className="text-blue-600 hover:underline">← Volver</button>
+        </div>
+        <div className="p-2 flex-1 flex flex-col">
+          <div className="text-[11px] font-bold text-blue-900 mb-2 border-b border-gray-400 pb-1">Procesos (Round Robin)</div>
+          <div className="bg-white border border-gray-400 flex-1 overflow-y-auto">
+            <table className="w-full text-[10px] text-left border-collapse">
+              <thead className="bg-[#ECE9D8] border-b border-gray-400 sticky top-0">
+                <tr>
+                  <th className="p-1 border-r border-gray-300">Nombre</th>
+                  <th className="p-1 border-r border-gray-300">PID</th>
+                  <th className="p-1">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {processes.map(p => (
+                  <tr key={p.pid} className="border-b border-gray-200 hover:bg-blue-50">
+                    <td className="p-1 border-r border-gray-200 flex items-center gap-1">
+                      <span>{p.state === 'Ejecutando' ? '⚙️' : '📄'}</span> {p.name}
+                    </td>
+                    <td className="p-1 border-r border-gray-200 text-gray-500">{p.pid}</td>
+                    <td className="p-1">
+                      <span className={`px-1 rounded text-white font-bold text-[9px] ${p.state === 'Ejecutando' ? 'bg-green-600' : p.state === 'Listo' ? 'bg-blue-600' : 'bg-red-600'}`}>
+                        {p.state}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // --- VISTA: ARCHIVOS Y CARPETAS (Home, Mi PC, Trabajo) ---
+  return (
+    <div className="flex h-full bg-white text-black" style={{ fontFamily: 'Tahoma, "Segoe UI", sans-serif' }}>
+      
+      {/* SIDEBAR IZQUIERDO */}
+      <div className="w-[140px] p-2 bg-gradient-to-b from-[#7BA4E0] to-[#5A8ED6] text-white flex flex-col text-[11px]">
+        <div className="font-bold mb-3 px-1 text-[12px]">Tareas</div>
+        
+        <div className="bg-white/20 rounded p-1 mb-3 space-y-1">
+          <button onClick={() => { setView('home'); setPreviewFile(null); }} className={`w-full text-left px-1 py-0.5 hover:bg-white/30 rounded ${view === 'home' ? 'bg-white/40 font-bold' : ''}`}>📁 Mis documentos</button>
+          <button onClick={() => { setView('mi-pc'); setPreviewFile(null); }} className={`w-full text-left px-1 py-0.5 hover:bg-white/30 rounded ${view === 'mi-pc' ? 'bg-white/40 font-bold' : ''}`}>🖥️ Mi PC</button>
+          <button onClick={() => { setView('favoritos'); setPreviewFile(null); }} className={`w-full text-left px-1 py-0.5 hover:bg-white/30 rounded ${view === 'favoritos' ? 'bg-white/40 font-bold' : ''}`}>🌐 Favoritos</button>
+        </div>
+
+        <div className="bg-white/20 rounded p-1 mb-3">
+          <div className="font-bold px-1 mb-1">Tareas de archivo</div>
+          <div className="text-[10px] px-1 opacity-80 leading-tight">Haz clic en un archivo para abrirlo.</div>
+        </div>
+
+        <div className="bg-white/20 rounded p-1 mt-auto border border-white/30">
+          <button onClick={() => { setView('procesos'); setPreviewFile(null); }} className={`w-full text-left px-1 py-1 hover:bg-white/30 rounded font-bold flex items-center gap-1 ${view === 'procesos' ? 'bg-white/40' : ''}`}>
+            ⚙️ Monitor de Procesos
+          </button>
+        </div>
+      </div>
+
+      {/* CONTENIDO PRINCIPAL */}
+      <div className="flex-1 flex flex-col bg-white overflow-hidden">
+        
+        <div className="bg-[#ECE9D8] border-b border-gray-400 px-2 py-1 flex items-center gap-2 text-[11px]">
+          <span className="font-bold text-[#003399]">📍 {view === 'home' ? 'Mis documentos' : view === 'trabajo' ? 'Trabajo' : view === 'mi-pc' ? 'Mi PC' : 'Favoritos'}</span>
+        </div>
+
+        {/* VISTA PREVIA DE ARCHIVOS (Word, Excel, Imagen) */}
+        {previewFile && (
+          <div className="flex-1 flex flex-col bg-[#808080] p-3">
+            <div className="bg-white flex-1 shadow-lg flex flex-col items-center justify-center overflow-hidden relative">
+              <button onClick={() => setPreviewFile(null)} className="absolute top-2 right-2 bg-red-600 text-white rounded px-2 py-0.5 text-[10px] font-bold hover:bg-red-700">✕ Cerrar</button>
+              
+              {previewFile === 'word' && (
+                <div className="w-[80%] h-[90%] border border-gray-300 shadow-sm p-4 bg-white text-left flex flex-col">
+                  <h1 className="text-lg font-bold border-b border-black mb-2">Currículum Vitae</h1>
+                  <p className="text-[10px] mb-2"><b>Nombre:</b> Diego Barrera Requintista</p>
+                  <p className="text-[10px] mb-2"><b>Experiencia:</b> Estudiante de Ingeniería de Sistemas.</p>
+                  <p className="text-[10px] text-gray-500 italic mt-auto">Documento simulado. WordPad no está instalado.</p>
+                </div>
+              )}
+
+              {previewFile === 'excel' && (
+                <div className="w-[90%] h-[90%] bg-white overflow-hidden flex flex-col text-[10px]">
+                  <div className="bg-gray-200 border-b border-gray-400 p-1 font-bold">Presupuesto Mensual</div>
+                  <table className="w-full border-collapse">
+                    <tr className="bg-gray-100">
+                      <th className="border border-gray-300 p-1">Concepto</th>
+                      <th className="border border-gray-300 p-1">Ingreso</th>
+                      <th className="border border-gray-300 p-1">Egreso</th>
+                    </tr>
+                    <tr><td className="border border-gray-300 p-1">Salario</td><td className="border border-gray-300 p-1 text-green-600">$500</td><td className="border border-gray-300 p-1"></td></tr>
+                    <tr><td className="border border-gray-300 p-1">Comida</td><td className="border border-gray-300 p-1"></td><td className="border border-gray-300 p-1 text-red-600">$150</td></tr>
+                    <tr><td className="border border-gray-300 p-1">Internet</td><td className="border border-gray-300 p-1"></td><td className="border border-gray-300 p-1 text-red-600">$50</td></tr>
+                    <tr className="bg-gray-100 font-bold"><td className="border border-gray-300 p-1">Total</td><td className="border border-gray-300 p-1">$500</td><td className="border border-gray-300 p-1">$200</td></tr>
+                  </table>
+                </div>
+              )}
+
+              {previewFile === 'image' && (
+                <div className="w-[90%] h-[90%] rounded border-4 border-gray-400 overflow-hidden relative">
+                  <div className="w-full h-full bg-gradient-to-b from-blue-400 via-green-300 to-green-500 flex flex-col items-center justify-center">
+                    <span className="text-5xl">🏖️</span>
+                    <span className="text-white font-bold mt-2 drop-shadow-md">Foto vacaciones.jpg</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* LISTA DE ARCHIVOS/CARPETAS */}
+        {!previewFile && (
+          <div className="flex-1 p-3 overflow-y-auto">
+            <div className="grid grid-cols-2 gap-4">
+              {currentItems.map((it) => (
+                <div 
+                  key={it.name} 
+                  onClick={() => view === 'mi-pc' ? handlePCClick(it) : handleFileClick(it)}
+                  className="flex items-center gap-2 p-1.5 hover:bg-[#316AC5] hover:text-white rounded cursor-pointer group"
+                >
+                  <span className="text-3xl drop-shadow-sm">{it.icon}</span>
+                  <div className="leading-tight">
+                    <div className="text-[12px]">{it.name}</div>
+                    <div className="text-[10px] opacity-70 group-hover:opacity-90">{it.desc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {currentItems.length === 0 && (
+              <div className="text-center text-gray-400 mt-10 text-[12px]">Esta carpeta está vacía.</div>
+            )}
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
 
   interface Process {
     pid: number; name: string; state: 'Ejecutando' | 'Listo' | 'Bloqueado' | 'Terminado'; priority: number;
