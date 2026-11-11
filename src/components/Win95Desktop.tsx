@@ -127,7 +127,7 @@ export default function Win95Desktop() {
   if (shuttingDown) {
     return (
       <div
-        className="w-full h-[320px] flex items-center justify-center"
+        className="w-full h-[450px] flex items-center justify-center"
         style={{ background: '#FFA500', fontFamily: 'Tahoma, "MS Sans Serif", sans-serif' }}
       >
         <div className="text-center text-black">
