@@ -19,9 +19,9 @@ let wSeq = 0;
 
 /* AQUÍ ESTÁ EL CAMBIO DE TAMAÑO DE LAS VENTANAS */
 const APP_META: Record<AppId, { title: string; w: number; h: number }> = {
-  browser: { title: 'Internet Explorer', w: 560, h: 420 },
-  player: { title: 'Reproductor de Windows Media', w: 420, h: 300 },
-  documents: { title: 'Mis documentos', w: 640, h: 460 },
+  browser: { title: 'Internet Explorer', w: 580, h: 340 },
+  player: { title: 'Reproductor de Windows Media', w: 420, h: 260 },
+  documents: { title: 'Mis documentos', w: 660, h: 400 },
 };
 
 export default function XpDesktop() {
