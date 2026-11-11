@@ -46,20 +46,12 @@ export default function Room({ room, index }: { room: RoomType; index: number })
           <div className="flex items-center gap-4">
             {isImage ? (
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-white/20 shadow-[0_0_25px_rgba(255,255,255,0.1)] bg-[#ffffff] p-1.5 flex items-center justify-center">
-                <img
-                  src={room.icon}
-                  alt={room.title}
-                  className="w-full h-full object-contain rounded-md"
-                />
+                <img src={room.icon} alt={room.title} className="w-full h-full object-contain rounded-md" />
               </div>
             ) : (
               <span className="text-4xl sm:text-5xl">{room.icon}</span>
             )}
-
-            <h2
-              className="text-3xl sm:text-5xl font-bold tracking-tight text-white"
-              style={{ textShadow: `0 0 24px ${hexToRgba(room.accent, 0.35)}` }}
-            >
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-white" style={{ textShadow: `0 0 24px ${hexToRgba(room.accent, 0.35)}` }}>
               {room.title}
             </h2>
           </div>
@@ -68,20 +60,14 @@ export default function Room({ room, index }: { room: RoomType; index: number })
           </p>
         </div>
 
-        {/* ⬇️ CAMBIO: 1fr_2fr para dar más ancho a la pantalla del PC */}
+        {/* ⬇️ ESTE ES EL CAMBIO CLAVE: 1fr_2fr para que la pantalla ocupe 2/3 */}
         <div className={`grid lg:grid-cols-[1fr_2fr] gap-6 lg:gap-10 items-start ${reverse ? 'lg:[direction:rtl]' : ''}`}>
           <div className={`[direction:ltr] rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur p-6 sm:p-8`}>
-           <p className="text-slate-300 leading-relaxed text-[13px] sm:text-[14px]">
+            <p className="text-slate-300 leading-relaxed text-[13px] sm:text-[14px]">
               {room.description}
             </p>
 
-            <div
-              className="mt-6 rounded-xl p-4 border"
-              style={{
-                borderColor: hexToRgba(room.accent, 0.3),
-                background: hexToRgba(room.accent, 0.07),
-              }}
-            >
+            <div className="mt-6 rounded-xl p-4 border" style={{ borderColor: hexToRgba(room.accent, 0.3), background: hexToRgba(room.accent, 0.07) }}>
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: room.accent }}>
                 <Lightbulb size={14} /> Dato curioso
               </div>
@@ -90,63 +76,49 @@ export default function Room({ room, index }: { room: RoomType; index: number })
 
             {room.id === 'texto' && (
               <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
-                  Prueba la terminal
-                </div>
+                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Prueba la terminal</div>
                 <DosTerminal />
               </div>
             )}
 
             {room.id === 'gui' && (
               <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
-                  Prueba el escritorio gráfico
-                </div>
+                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Prueba el escritorio gráfico</div>
                 <MacDesktop />
               </div>
             )}
 
             {room.id === 'win95' && (
               <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
-                  Prueba Windows 95
-                </div>
+                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Prueba Windows 95</div>
                 <Win95Desktop />
               </div>
             )}
 
             {room.id === 'xp' && (
               <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
-                  Prueba Windows XP / Internet
-                </div>
+                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Prueba Windows XP / Internet</div>
                 <XpDesktop />
               </div>
             )}
 
             {room.id === 'movil' && (
               <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
-                  Prueba el iPhone
-                </div>
+                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Prueba el iPhone</div>
                 <IPhoneSim />
               </div>
             )}
 
             {room.id === 'asistente' && (
               <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
-                  Habla con el asistente
-                </div>
+                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Habla con el asistente</div>
                 <VoiceAssistant />
               </div>
             )}
 
             {room.id === 'generativa' && (
               <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
-                  Habla con la IA generativa
-                </div>
+                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Habla con la IA generativa</div>
                 <GenAIChat />
               </div>
             )}
@@ -154,15 +126,11 @@ export default function Room({ room, index }: { room: RoomType; index: number })
             {room.id === 'procesos' && (
               <div className="mt-6 space-y-4">
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
-                    1 · Aprende el concepto
-                  </div>
+                  <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">1 · Aprende el concepto</div>
                   <TourGuiado />
                 </div>
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
-                    2 · Prueba el simulador
-                  </div>
+                  <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">2 · Prueba el simulador</div>
                   <ProcesosSim />
                 </div>
               </div>
@@ -170,9 +138,7 @@ export default function Room({ room, index }: { room: RoomType; index: number })
           </div>
 
           <div className="[direction:ltr]">
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-400 mb-4">
-              Sistemas operativos destacados
-            </h3>
+            <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-400 mb-4">Sistemas operativos destacados</h3>
             <div className="flex flex-wrap gap-2.5 mb-8">
               {room.systemDetails.map((sys) => (
                 <button
@@ -194,34 +160,17 @@ export default function Room({ room, index }: { room: RoomType; index: number })
             </div>
 
             {openSys && (
-              <div
-                className="rounded-xl p-4 border mb-6 text-sm leading-relaxed animate-[fadeIn_0.2s_ease]"
-                style={{
-                  borderColor: hexToRgba(room.accent, 0.3),
-                  background: hexToRgba(room.accent, 0.06),
-                  color: '#e2e8f0',
-                }}
-              >
+              <div className="rounded-xl p-4 border mb-6 text-sm leading-relaxed" style={{ borderColor: hexToRgba(room.accent, 0.3), background: hexToRgba(room.accent, 0.06), color: '#e2e8f0' }}>
                 {room.systemDetails.find((s) => s.name === openSys)?.detail}
               </div>
             )}
 
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-400 mb-3">
-              Conceptos clave
-            </h3>
+            <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-400 mb-3">Conceptos clave</h3>
             <div className="space-y-2">
               {room.concepts.map((c) => (
-                <div
-                  key={c.term}
-                  className="group rounded-lg border border-white/5 bg-white/[0.02] p-3 hover:bg-white/[0.05] transition"
-                >
+                <div key={c.term} className="group rounded-lg border border-white/5 bg-white/[0.02] p-3 hover:bg-white/[0.05] transition">
                   <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
-                    <span
-                      className="font-semibold text-sm shrink-0"
-                      style={{ color: room.accent }}
-                    >
-                      {c.term}
-                    </span>
+                    <span className="font-semibold text-sm shrink-0" style={{ color: room.accent }}>{c.term}</span>
                     <span className="text-sm text-slate-400 leading-relaxed">{c.definition}</span>
                   </div>
                 </div>
@@ -230,8 +179,6 @@ export default function Room({ room, index }: { room: RoomType; index: number })
           </div>
         </div>
       </div>
-
-      <style>{`@keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }`}</style>
     </section>
   );
 }
