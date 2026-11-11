@@ -568,110 +568,166 @@ function playDTMF(key: string) {
 }
 
 // ---------- TELÉFONO ----------
+const DTMF_FREQUENCIES: Record<string, [number, number]> = {
+  '1': [697, 1209], '2': [697, 1336], '3': [697, 1477],
+  '4': [770, 1209], '5': [770, 1336], '6': [770, 1477],
+  '7': [852, 1209], '8': [852, 1336], '9': [852, 1477],
+  '*': [941, 1209], '0': [941, 1336], '#': [941, 1477],
+};
+
+function playDTMF(key: string) {
+  try {
+    const freqs = DTMF_FREQUENCIES[key];
+    if (!freqs) return;
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const duration = 0.12;
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(0.15, now);
+    masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    masterGain.connect(ctx.destination);
+    freqs.forEach((freq) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      osc.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + duration);
+    });
+    setTimeout(() => ctx.close(), (duration + 0.1) * 1000);
+  } catch (e) {}
+}
+
 function PhoneApp() {
   const [number, setNumber] = useState('');
   const [calling, setCalling] = useState(false);
+  
   const ringAudioRef = useRef<HTMLAudioElement | null>(null);
   const ringIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const ringTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-// Función para iniciar el sonido de "ring ring"
-const startRing = () => {
-  try {
-    // Detener cualquier ring anterior
-    stopRing();
-    
-    // Crear el audio (puedes usar 'select.mp3' o generar un tono)
-    const audio = new Audio('/select.mp3');
-    audio.volume = 0.2;
-    audio.loop = false;
-    ringAudioRef.current = audio;
-
-    // Reproducir en bucle manual (cada 2 segundos suena 2 veces)
-    const playRing = () => {
-      if (ringAudioRef.current) {
-        ringAudioRef.current.currentTime = 0;
-        ringAudioRef.current.play().catch(() => {});
-        // Segundo "ring" después de 500ms
-        setTimeout(() => {
-          if (ringAudioRef.current) {
-            ringAudioRef.current.currentTime = 0;
-            ringAudioRef.current.play().catch(() => {});
-          }
-        }, 500);
-      }
-    };
-
-    playRing();
-    ringIntervalRef.current = setInterval(playRing, 2500); // Cada 2.5s suena de nuevo
-  } catch (e) {}
-};
-
-// Función para detener el sonido de llamada
-const stopRing = () => {
-  if (ringIntervalRef.current) {
-    clearInterval(ringIntervalRef.current);
-    ringIntervalRef.current = null;
-  }
-  if (ringAudioRef.current) {
-    ringAudioRef.current.pause();
-    ringAudioRef.current.currentTime = 0;
-    ringAudioRef.current = null;
-  }
-};
-
+  // 🔊 Iniciar sonido de "ring ring"
   const startRing = () => {
-  if (!number) return;
-  setCalling(true)
-  startRing() ;
-  
-  try {
-    new Audio('/tono.mp3').play().catch(() => {});
-  } catch {}
+    try {
+      stopRing();
+      const audio = new Audio('/select.mp3');
+      audio.volume = 0.2;
+      ringAudioRef.current = audio;
 
-  setTimeout(() => {
+      const playRing = () => {
+        if (ringAudioRef.current) {
+          ringAudioRef.current.currentTime = 0;
+          ringAudioRef.current.play().catch(() => {});
+          ringTimeoutRef.current = setTimeout(() => {
+            if (ringAudioRef.current) {
+              ringAudioRef.current.currentTime = 0;
+              ringAudioRef.current.play().catch(() => {});
+            }
+          }, 500);
+        }
+      };
+
+      playRing();
+      ringIntervalRef.current = setInterval(playRing, 2500);
+    } catch (e) {}
+  };
+
+  // 🔇 Detener sonido de llamada
+  const stopRing = () => {
+    if (ringIntervalRef.current) {
+      clearInterval(ringIntervalRef.current);
+      ringIntervalRef.current = null;
+    }
+    if (ringTimeoutRef.current) {
+      clearTimeout(ringTimeoutRef.current);
+      ringTimeoutRef.current = null;
+    }
+    if (ringAudioRef.current) {
+      ringAudioRef.current.pause();
+      ringAudioRef.current.currentTime = 0;
+      ringAudioRef.current = null;
+    }
+  };
+
+  // 🧹 Limpiar al salir de la app
+  useEffect(() => {
+    return () => stopRing();
+  }, []);
+
+  // 📞 Iniciar llamada
+  const startCall = () => {
+    if (!number) return;
+    setCalling(true);
+    startRing(); // Ring ring en bucle
+    try {
+      new Audio('/select.mp3').volume = 0.15;
+    } catch {}
+  };
+
+  // 📵 Colgar (detener ring + sonido de cortar)
+  const endCall = () => {
+    stopRing();
+    try {
+      new Audio('/error.mp3').play().catch(() => {});
+    } catch {}
     setCalling(false);
     setNumber('');
-  }, 3000);
-};
+  };
 
- if (calling) {
-  return (
-    <div className="absolute inset-0 flex flex-col items-center justify-between bg-black pt-[80px] pb-[60px] text-white">
-      <div className="text-center">
-        <div className="text-[24px] font-light mb-2">{number}</div>
-        <div className="text-[14px] text-gray-400 animate-pulse">Llamando...</div>
+  // 🔢 Marcar número con tono DTMF
+  const handleDial = (num: string) => {
+    if (number.length < 12) {
+      setNumber(number + num);
+      playDTMF(num);
+    }
+  };
+
+  // PANTALLA DE LLAMADA ACTIVA
+  if (calling) {
+    return (
+      <div className="absolute inset-0 flex flex-col items-center justify-between bg-black pt-[80px] pb-[60px] text-white">
+        <div className="text-center">
+          <div className="text-[24px] font-light mb-2">{number}</div>
+          <div className="text-[14px] text-gray-400 animate-pulse">Llamando...</div>
+        </div>
+        <button 
+          onClick={endCall}
+          className="w-[60px] h-[60px] rounded-full bg-red-600 flex items-center justify-center shadow-lg"
+        >
+          <PhoneOff size={28} />
+        </button>
       </div>
-      <button 
-        onClick={() => { 
-          stopRing(); // 🔇 Detener el sonido de llamada
-          try { new Audio('/error.mp3').play().catch(() => {}); } catch {} // 🔊 Sonido de colgar
-          setCalling(false); 
-          setNumber(''); 
-        }} 
-        className="w-[60px] h-[60px] rounded-full bg-red-600 flex items-center justify-center shadow-lg"
-      >
-        <PhoneOff size={28} />
-      </button>
-    </div>
-  );
-}
+    );
+  }
 
+  // PANTALLA DE TECLADO
   const keys = ['1','2','3','4','5','6','7','8','9','*','0','#'];
-
+  
   return (
     <div className="absolute inset-0 flex flex-col bg-[#1a1a1a] pt-[40px] px-6 pb-[40px]">
       <div className="flex-1 flex items-center justify-center mb-4">
-        <span className="text-white text-[32px] font-light tracking-wider truncate w-full text-center">{number || ' '}</span>
+        <span className="text-white text-[32px] font-light tracking-wider truncate w-full text-center">
+          {number || ' '}
+        </span>
       </div>
       <div className="grid grid-cols-3 gap-3 mb-6">
         {keys.map(k => (
-          <button key={k} onClick={() => handleDial(k)} className="aspect-square rounded-full bg-[#333] text-white text-[24px] flex items-center justify-center active:bg-[#555] transition">
+          <button 
+            key={k} 
+            onClick={() => handleDial(k)} 
+            className="aspect-square rounded-full bg-[#333] text-white text-[24px] flex items-center justify-center active:bg-[#555] transition"
+          >
             {k}
           </button>
         ))}
       </div>
       <div className="flex justify-center items-center gap-6">
-        <button onClick={startCall} className="w-[60px] h-[60px] rounded-full bg-green-600 flex items-center justify-center text-white shadow-lg active:scale-95 transition">
+        <button 
+          onClick={startCall} 
+          className="w-[60px] h-[60px] rounded-full bg-green-600 flex items-center justify-center text-white shadow-lg active:scale-95 transition"
+        >
           <PhoneCall size={28} />
         </button>
       </div>
