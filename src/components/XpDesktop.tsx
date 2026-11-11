@@ -164,7 +164,7 @@ export default function XpDesktop() {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerDown={() => setStartOpen(false)}
-      className="relative w-full h-[320px] overflow-hidden select-none"
+      className="relative w-full h-[450px] overflow-hidden select-none"
       style={{ fontFamily: 'Tahoma, "Segoe UI", Verdana, sans-serif' }}
     >
       <div
