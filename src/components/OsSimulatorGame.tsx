@@ -1,26 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { Cpu, Play, RefreshCw, CheckCircle2, MemoryStick, Layers } from 'lucide-react';
 
-/**
- * DOCUMENTACIÓN DE SISTEMAS OPERATIVOS
- * 
- * Este simulador implementa conceptos reales de la teoría de Sistemas Operativos:
- * 1. Gestión de Memoria Contigua: Los procesos ocupan bloques de 1MB.
- * 2. Fragmentación Externa: Quedan huecos inutilizables si no se asigna bien.
- * 3. Compactación (Desfragmentación): Consolida el espacio libre moviendo bloques.
- * 4. Algoritmos de Planificación de CPU:
- *    - FCFS: El primero en llegar a la cola de listos es el primero en ejecutarse.
- *    - SJF: Se ejecuta el proceso con el menor tiempo de ráfaga (Burst).
- *    - Prioridades: Se ejecuta el proceso con el número de prioridad más bajo (mayor prioridad).
- */
-
 interface Process {
   id: string;
   name: string;
   emoji: string;
-  size: number; // Memoria en MB
-  burst: number; // Tiempo de ráfaga de CPU
-  priority: number; // 1 (Alta) a 4 (Baja)
+  size: number;
+  burst: number;
+  priority: number;
   color: string;
 }
 
@@ -28,7 +15,7 @@ interface GameLevel {
   id: number;
   algorithm: 'FCFS' | 'SJF' | 'PRIORITY';
   ramSize: number;
-  spawnRate: number; // ms
+  spawnRate: number;
   totalProcesses: number;
   instruction: string;
   processPool: Process[];
@@ -87,8 +74,6 @@ export default function OsSimulatorGame() {
   const [lives, setLives] = useState(3);
   const [errorShake, setErrorShake] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  // NUEVO: Estado para el contador de completados (para que actualice la UI)
   const [completedCount, setCompletedCount] = useState(0);
 
   const currentLevel = LEVELS[levelIndex];
@@ -101,7 +86,6 @@ export default function OsSimulatorGame() {
   const spawnTimeout = useRef<NodeJS.Timeout | null>(null);
   const incomingQueueRef = useRef<Process[]>([]);
 
-  // Mantener la ref actualizada para el generador
   useEffect(() => {
     incomingQueueRef.current = incomingQueue;
   }, [incomingQueue]);
@@ -126,7 +110,7 @@ export default function OsSimulatorGame() {
     setSelectedIncoming(null);
     setLives(3);
     setErrorMsg(null);
-    setCompletedCount(0); // Reiniciar contador
+    setCompletedCount(0);
     setGameState('playing');
     
     nextId.current = 0;
@@ -156,14 +140,12 @@ export default function OsSimulatorGame() {
     });
   };
 
-  // --- GENERADOR DE PROCESOS (SISTEMA DE LLEGADA) ---
   useEffect(() => {
     if (gameState !== 'playing') return;
 
     const spawnProcess = () => {
       if (isGameOver.current || spawnedCount.current >= currentLevel.totalProcesses) return;
 
-      // Si la cola está llena, el sistema espera (no penaliza al usuario)
       if (incomingQueueRef.current.length >= 4) {
         spawnTimeout.current = setTimeout(spawnProcess, 1000);
         return;
@@ -187,7 +169,6 @@ export default function OsSimulatorGame() {
     };
   }, [gameState, currentLevel]);
 
-  // --- ASIGNACIÓN DE MEMORIA RAM ---
   const handleRamClick = (index: number) => {
     if (!selectedIncoming || gameState !== 'playing' || isGameOver.current) return;
 
@@ -213,7 +194,6 @@ export default function OsSimulatorGame() {
     }
   };
 
-  // --- EJECUCIÓN EN CPU (ALGORITMOS) ---
   const handleReadyProcessClick = (proc: Process) => {
     if (isCpuBusy.current || gameState !== 'playing' || isGameOver.current) return;
 
@@ -243,7 +223,6 @@ export default function OsSimulatorGame() {
         
         setCompletedCount(prev => {
           const newCount = prev + 1;
-          // VALIDAR VICTORIA INMEDIATAMENTE
           if (newCount >= currentLevel.totalProcesses) {
             setGameState('won');
             playSound('victory');
@@ -258,10 +237,8 @@ export default function OsSimulatorGame() {
     }
   };
 
-  // --- DESFRAGMENTACIÓN (COMPACTACIÓN) ---
   const handleDefragment = () => {
     if (gameState !== 'playing' || isGameOver.current || selectedIncoming) return;
-    
     const occupied = ram.filter(b => b !== null);
     const newRam = [...occupied, ...Array(ram.length - occupied.length).fill(null)];
     setRam(newRam);
@@ -290,29 +267,27 @@ export default function OsSimulatorGame() {
   };
 
   return (
-    <section className={`relative py-24 bg-[#05060a] border-t border-white/5 min-h-[700px] flex flex-col items-center justify-center font-sans overflow-hidden ${errorShake ? 'animate-shake' : ''}`}>
+    <section className={`relative py-12 bg-[#05060a] border-t border-white/5 min-h-[500px] flex flex-col items-center justify-center font-sans overflow-hidden ${errorShake ? 'animate-shake' : ''}`}>
       
       <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: `radial-gradient(#22d3ee 1px, transparent 1px)`, backgroundSize: '30px 30px' }} />
 
       <div className="relative z-10 w-full max-w-5xl px-4 flex flex-col items-center">
         
-        {/* HEADER */}
-        <div className="w-full flex flex-col sm:flex-row justify-between items-start sm:items-end mb-6 border-b border-white/10 pb-4 gap-4">
+        {/* HEADER COMPACTO */}
+        <div className="w-full flex flex-col sm:flex-row justify-between items-start sm:items-end mb-4 border-b border-white/10 pb-2 gap-2">
           <div>
-            <h2 className="text-3xl font-bold text-white flex items-center gap-3">
-              <Layers className="text-cyan-400" size={32} /> Kernel Unified Simulator
+            <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+              <Layers className="text-cyan-400" size={24} /> Kernel Unified Simulator
             </h2>
-            <p className="text-slate-400 text-sm mt-1">Memoria + Planificación de CPU</p>
           </div>
           <div className="text-left sm:text-right w-full sm:w-auto flex justify-between sm:block">
             <div>
-              <span className="text-cyan-400 font-bold font-mono text-lg">{currentLevel.algorithm}</span>
-              <p className="text-xs text-slate-400">Algoritmo Activo</p>
+              <span className="text-cyan-400 font-bold font-mono text-sm">{currentLevel.algorithm}</span>
             </div>
             {gameState === 'playing' && (
               <div className="flex gap-1 mt-1 justify-end">
                 {[0,1,2].map(i => (
-                  <div key={i} className={`w-4 h-4 rounded-full border-2 ${i < lives ? 'bg-red-500 border-red-400 shadow-[0_0_10px_rgba(239,68,68,0.5)]' : 'bg-slate-800 border-slate-600'}`} />
+                  <div key={i} className={`w-3 h-3 rounded-full border ${i < lives ? 'bg-red-500 border-red-400' : 'bg-slate-800 border-slate-600'}`} />
                 ))}
               </div>
             )}
@@ -320,100 +295,104 @@ export default function OsSimulatorGame() {
         </div>
 
         {gameState === 'playing' && (
-          <div className="w-full flex flex-col gap-4 animate-fadeIn relative">
+          <div className="w-full flex flex-col gap-2 animate-fadeIn relative">
             
             {errorMsg && (
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-red-600 text-white font-bold px-6 py-3 rounded-lg shadow-2xl animate-fadeIn border-2 border-white text-center w-max max-w-md">
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-red-600 text-white font-bold px-4 py-2 rounded-lg shadow-2xl animate-fadeIn border-2 border-white text-center text-sm w-max max-w-md">
                 {errorMsg}
               </div>
             )}
 
-            <div className="bg-cyan-950/30 border border-cyan-500/30 p-2 rounded-lg text-center text-cyan-300 text-sm font-medium">
+            <div className="bg-cyan-950/30 border border-cyan-500/30 px-3 py-1.5 rounded-lg text-center text-cyan-300 text-xs font-medium">
               {currentLevel.instruction}
             </div>
 
-            {/* CPU */}
-            <div className="bg-[#0f172a] border border-slate-700 rounded-xl p-4 flex items-center justify-center gap-6 shadow-lg relative">
-              <div className="absolute top-2 right-2 text-xs font-mono text-slate-500">
-                Completados: {completedCount} / {currentLevel.totalProcesses}
-              </div>
-              <div className={`w-28 h-28 rounded-lg border-2 flex flex-col items-center justify-center transition-all duration-300 ${cpuProcess ? 'bg-cyan-900 border-cyan-400 shadow-[0_0_30px_rgba(34,211,238,0.4)] scale-105' : 'bg-slate-800 border-dashed border-slate-600'}`}>
-                {cpuProcess ? (
-                  <>
-                    <span className="text-4xl mb-1 animate-bounce">{cpuProcess.emoji}</span>
-                    <span className="text-xs text-white font-bold">{cpuProcess.name}</span>
-                    <span className="text-[9px] text-cyan-300 animate-pulse mt-1">Ejecutando...</span>
-                  </>
-                ) : (
-                  <>
-                    <Cpu size={32} className="text-slate-500 mb-1" />
-                    <span className="text-[10px] text-slate-500 font-bold">CPU LIBRE</span>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* RAM */}
-            <div className="bg-[#0f172a] border border-slate-700 rounded-xl p-4 shadow-xl">
-              <div className="flex justify-between text-xs font-mono text-slate-400 mb-2">
-                <span>MEMORIA RAM ({currentLevel.ramSize} MB)</span>
+            {/* CPU + RAM LADO A LADO EN PANTALLAS GRANDES */}
+            <div className="flex flex-col lg:flex-row gap-2">
+              
+              {/* CPU BOX */}
+              <div className="bg-[#0f172a] border border-slate-700 rounded-xl p-3 flex flex-col items-center justify-center gap-2 shadow-lg relative lg:w-48 shrink-0">
+                <div className="absolute top-2 left-3 text-[10px] font-mono text-slate-500">
+                  {completedCount}/{currentLevel.totalProcesses}
+                </div>
+                <div className={`w-20 h-20 rounded-lg border-2 flex flex-col items-center justify-center transition-all duration-300 ${cpuProcess ? 'bg-cyan-900 border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.4)] scale-105' : 'bg-slate-800 border-dashed border-slate-600'}`}>
+                  {cpuProcess ? (
+                    <>
+                      <span className="text-2xl mb-0.5 animate-bounce">{cpuProcess.emoji}</span>
+                      <span className="text-[10px] text-white font-bold">{cpuProcess.name}</span>
+                      <span className="text-[8px] text-cyan-300 animate-pulse">Ejecutando</span>
+                    </>
+                  ) : (
+                    <>
+                      <Cpu size={24} className="text-slate-500 mb-1" />
+                      <span className="text-[9px] text-slate-500 font-bold">CPU LIBRE</span>
+                    </>
+                  )}
+                </div>
               </div>
 
-              <div className="flex gap-1 h-16 mb-4">
-                {ram.map((blockId, index) => {
-                  const proc = blockId ? Object.values(PROCESS_POOL).find(p => blockId.startsWith(p.id)) : null;
-                  return (
-                    <div key={index} 
-                      onMouseEnter={() => setHoverIndex(index)}
-                      onMouseLeave={() => setHoverIndex(null)}
-                      onClick={() => handleRamClick(index)}
-                      className={`flex-1 rounded border transition-all duration-150 cursor-crosshair flex items-center justify-center ${getBlockClass(index)}`}
-                    >
-                      {proc && <span className="text-xl pointer-events-none">{proc.emoji}</span>}
-                    </div>
-                  );
-                })}
-              </div>
+              {/* RAM BOX */}
+              <div className="bg-[#0f172a] border border-slate-700 rounded-xl p-3 shadow-xl flex-1">
+                <div className="flex justify-between text-[10px] font-mono text-slate-400 mb-1">
+                  <span>RAM ({currentLevel.ramSize} MB)</span>
+                </div>
 
-              <div className="flex justify-between items-center mb-2">
-                 <button onClick={handleDefragment} disabled={!!selectedIncoming} className="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-lg border border-slate-600 flex items-center gap-2 disabled:opacity-50">
-                   <RefreshCw size={14} /> Desfragmentar RAM
-                 </button>
-                 <span className="text-xs text-slate-500 italic">La compactación mueve bloques para unificar espacio libre.</span>
-              </div>
+                <div className="flex gap-0.5 h-10 mb-2">
+                  {ram.map((blockId, index) => {
+                    const proc = blockId ? Object.values(PROCESS_POOL).find(p => blockId.startsWith(p.id)) : null;
+                    return (
+                      <div key={index} 
+                        onMouseEnter={() => setHoverIndex(index)}
+                        onMouseLeave={() => setHoverIndex(null)}
+                        onClick={() => handleRamClick(index)}
+                        className={`flex-1 rounded-sm border transition-all duration-150 cursor-crosshair flex items-center justify-center ${getBlockClass(index)}`}
+                      >
+                        {proc && <span className="text-sm pointer-events-none">{proc.emoji}</span>}
+                      </div>
+                    );
+                  })}
+                </div>
 
-              <div className="flex gap-2 min-h-[64px] bg-black/40 p-2 rounded-lg border border-slate-700/50">
-                <span className="text-[10px] text-slate-500 self-center rotate-180 font-bold" style={{ writingMode: 'vertical-rl' }}>READY QUEUE</span>
-                {readyQueue.length === 0 && <span className="text-xs text-slate-600 self-center italic">No hay procesos esperando CPU.</span>}
-                {readyQueue.map((proc, idx) => (
-                  <button key={proc.id} onClick={() => handleReadyProcessClick(proc)}
-                    className={`flex flex-col items-center justify-center w-16 h-16 rounded border-2 ${proc.color} hover:ring-2 hover:ring-white transition-all active:scale-95 relative`}
-                  >
-                    <span className="absolute top-0.5 left-1 text-[9px] text-white/50 bg-black/40 px-1 rounded">#{idx + 1}</span>
-                    <span className="text-2xl">{proc.emoji}</span>
-                    <span className="text-[9px] text-white font-bold">B: {proc.burst} | P: {proc.priority}</span>
+                <div className="flex justify-between items-center mb-1">
+                  <button onClick={handleDefragment} disabled={!!selectedIncoming} className="text-[10px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-600 flex items-center gap-1 disabled:opacity-50">
+                    <RefreshCw size={10} /> Desfragmentar
                   </button>
-                ))}
+                </div>
+
+                {/* READY QUEUE */}
+                <div className="flex gap-1.5 min-h-[48px] bg-black/40 p-1.5 rounded-lg border border-slate-700/50">
+                  <span className="text-[8px] text-slate-500 self-center rotate-180 font-bold" style={{ writingMode: 'vertical-rl' }}>READY</span>
+                  {readyQueue.length === 0 && <span className="text-[10px] text-slate-600 self-center italic">No hay procesos.</span>}
+                  {readyQueue.map((proc, idx) => (
+                    <button key={proc.id} onClick={() => handleReadyProcessClick(proc)}
+                      className={`flex flex-col items-center justify-center w-12 h-12 rounded border-2 ${proc.color} hover:ring-2 hover:ring-white transition-all active:scale-95 relative`}
+                    >
+                      <span className="absolute top-0 left-0.5 text-[8px] text-white/50 bg-black/40 px-1 rounded-br">#{idx + 1}</span>
+                      <span className="text-lg">{proc.emoji}</span>
+                      <span className="text-[7px] text-white font-bold">B:{proc.burst} P:{proc.priority}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
             {/* INCOMING QUEUE */}
-            <div className="bg-[#0f172a] border border-slate-700 rounded-xl p-4">
-              <div className="text-xs font-mono text-slate-400 mb-2 flex justify-between">
-                <span>INCOMING QUEUE (Selecciona uno y haz clic en RAM)</span>
-                <span className={incomingQueue.length >= 4 ? 'text-red-400 font-bold' : ''}>Capacidad: {incomingQueue.length}/4</span>
+            <div className="bg-[#0f172a] border border-slate-700 rounded-xl p-3">
+              <div className="text-[10px] font-mono text-slate-400 mb-1 flex justify-between">
+                <span>ENTRADA (Selecciona uno y haz clic en RAM)</span>
+                <span className={incomingQueue.length >= 4 ? 'text-red-400 font-bold' : ''}>Cap: {incomingQueue.length}/4</span>
               </div>
-              <div className="flex gap-2 min-h-[80px] overflow-x-auto">
-                {incomingQueue.length === 0 && <span className="text-xs text-slate-600 self-center italic">Esperando nuevos procesos...</span>}
+              <div className="flex gap-2 min-h-[60px] overflow-x-auto">
+                {incomingQueue.length === 0 && <span className="text-[10px] text-slate-600 self-center italic">Esperando procesos...</span>}
                 {incomingQueue.map(proc => (
                   <button key={proc.id} onClick={() => setSelectedIncoming(proc)}
-                    className={`flex flex-col items-center justify-center min-w-[80px] h-20 rounded-lg border-2 transition-all ${
-                      selectedIncoming?.id === proc.id ? 'border-cyan-400 bg-cyan-900/30 -translate-y-1 ring-2 ring-cyan-400/50' : 'border-slate-600 bg-slate-800 hover:border-slate-400'
+                    className={`flex flex-col items-center justify-center min-w-[60px] h-14 rounded-lg border-2 transition-all ${
+                      selectedIncoming?.id === proc.id ? 'border-cyan-400 bg-cyan-900/30 -translate-y-1' : 'border-slate-600 bg-slate-800 hover:border-slate-400'
                     }`}
                   >
-                    <span className="text-2xl mb-1">{proc.emoji}</span>
-                    <span className="text-[10px] text-white font-bold">{proc.name}</span>
-                    <span className="text-[9px] text-cyan-300">{proc.size} MB</span>
+                    <span className="text-lg mb-0.5">{proc.emoji}</span>
+                    <span className="text-[8px] text-white font-bold">{proc.name}</span>
+                    <span className="text-[8px] text-cyan-300">{proc.size}MB</span>
                   </button>
                 ))}
               </div>
@@ -424,39 +403,39 @@ export default function OsSimulatorGame() {
 
         {/* PANTALLAS DE ESTADO */}
         {gameState === 'idle' && (
-          <div className="bg-[#0f172a] border-2 border-cyan-500/50 rounded-2xl p-10 max-w-lg w-full text-center shadow-[0_0_30px_rgba(34,211,238,0.2)]">
-            <MemoryStick size={64} className="mx-auto text-cyan-400 mb-6" />
-            <h3 className="text-2xl font-bold text-white mb-4">El Desafío del Kernel</h3>
-            <p className="text-slate-400 mb-8 text-sm leading-relaxed">
-              Asigna memoria en la RAM y envía el proceso correcto a la CPU según el algoritmo indicado.
-              <br/><br/>
-              <span className="text-red-400 font-bold">Tienes 3 vidas.</span> Cuidado con la fragmentación.
+          <div className="bg-[#0f172a] border-2 border-cyan-500/50 rounded-2xl p-8 max-w-md w-full text-center shadow-[0_0_30px_rgba(34,211,238,0.2)]">
+            <MemoryStick size={48} className="mx-auto text-cyan-400 mb-4" />
+            <h3 className="text-xl font-bold text-white mb-2">El Desafío del Kernel</h3>
+            <p className="text-slate-400 mb-6 text-xs leading-relaxed">
+              Asigna procesos a la RAM y envíalos a la CPU según el algoritmo activo.
+              <br/>
+              <span className="text-red-400 font-bold">Tienes 3 vidas.</span>
             </p>
-            <button onClick={() => startLevel(0)} className="w-full py-4 bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-lg rounded-xl transition-all flex items-center justify-center gap-2">
-              <Play size={20} /> Iniciar Simulación
+            <button onClick={() => startLevel(0)} className="w-full py-3 bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-sm rounded-xl transition-all flex items-center justify-center gap-2">
+              <Play size={16} /> Iniciar Simulación
             </button>
           </div>
         )}
 
         {gameState === 'won' && (
-          <div className="bg-[#0f172a] border-2 border-green-500 rounded-2xl p-10 max-w-lg w-full text-center animate-fadeIn">
-            <CheckCircle2 size={64} className="mx-auto text-green-400 mb-6" />
-            <h3 className="text-2xl font-bold text-white mb-2">¡Kernel Master!</h3>
-            <p className="text-slate-300 mb-8">Has procesado los {currentLevel.totalProcesses} procesos y dominado el planificador.</p>
-            <button onClick={() => levelIndex < LEVELS.length - 1 ? startLevel(levelIndex + 1) : setGameState('idle')} className="w-full py-4 bg-green-500 hover:bg-green-400 text-black font-bold text-lg rounded-xl transition-all flex items-center justify-center gap-2">
-              {levelIndex < LEVELS.length - 1 ? 'Siguiente Nivel' : <><RefreshCw size={20} /> Jugar de Nuevo</>}
+          <div className="bg-[#0f172a] border-2 border-green-500 rounded-2xl p-8 max-w-md w-full text-center animate-fadeIn">
+            <CheckCircle2 size={48} className="mx-auto text-green-400 mb-4" />
+            <h3 className="text-xl font-bold text-white mb-2">¡Kernel Master!</h3>
+            <p className="text-slate-300 mb-6 text-xs">Has procesado los {currentLevel.totalProcesses} procesos.</p>
+            <button onClick={() => levelIndex < LEVELS.length - 1 ? startLevel(levelIndex + 1) : setGameState('idle')} className="w-full py-3 bg-green-500 hover:bg-green-400 text-black font-bold text-sm rounded-xl transition-all flex items-center justify-center gap-2">
+              {levelIndex < LEVELS.length - 1 ? 'Siguiente Nivel' : <><RefreshCw size={16} /> Jugar de Nuevo</>}
             </button>
           </div>
         )}
 
         {gameState === 'gameover' && (
           <div className="absolute inset-0 z-50 bg-[#0000AA] text-white font-mono p-8 flex flex-col items-center justify-center animate-fadeIn">
-            <div className="max-w-2xl w-full">
-              <h1 className="text-4xl font-bold mb-6 bg-gray-300 text-[#0000AA] inline-block px-2">Windows</h1>
-              <p className="text-lg mb-4">Se ha detectado un problema y Windows se ha apagado para evitar daños en el equipo.</p>
-              <p className="mb-4 font-bold text-yellow-300">KERNEL_DATA_INPAGE_ERROR</p>
-              <p className="mb-8">El planificador falló repetidamente o la memoria se fragmentó demasiado.</p>
-              <button onClick={() => startLevel(levelIndex)} className="px-6 py-2 bg-gray-300 text-[#0000AA] font-bold border-2 border-white hover:bg-white transition-colors">
+            <div className="max-w-xl w-full">
+              <h1 className="text-2xl font-bold mb-4 bg-gray-300 text-[#0000AA] inline-block px-2">Windows</h1>
+              <p className="text-sm mb-4">Se ha detectado un problema y Windows se ha apagado.</p>
+              <p className="mb-4 font-bold text-yellow-300 text-sm">KERNEL_DATA_INPAGE_ERROR</p>
+              <p className="mb-6 text-xs">El planificador falló repetidamente o la memoria se fragmentó demasiado.</p>
+              <button onClick={() => startLevel(levelIndex)} className="px-4 py-1.5 bg-gray-300 text-[#0000AA] font-bold border-2 border-white hover:bg-white text-xs transition-colors">
                 Reintentar Nivel
               </button>
             </div>
@@ -467,7 +446,7 @@ export default function OsSimulatorGame() {
       <style>{`
         @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
         .animate-shake { animation: shake 0.4s ease-in-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .animate-fadeIn { animation: fadeIn 0.3s ease-out forwards; }
       `}</style>
     </section>
