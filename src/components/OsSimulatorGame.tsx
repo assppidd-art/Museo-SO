@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Cpu, Play, RefreshCw, Trophy, CheckCircle2, XCircle, Clock, BarChart3, ArrowRight } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Cpu, Play, RefreshCw, Trophy, CheckCircle2, XCircle, Clock, Zap } from 'lucide-react';
 
 type Algo = 'FCFS' | 'SJF' | 'PRIORITY';
 
@@ -11,49 +11,57 @@ interface Process {
   burst: number;
   priority: number;
   color: string;
-  state: 'Nuevo' | 'Listo' | 'Ejecutando' | 'Terminado';
-  waitingTime: number;
-  turnaroundTime: number;
+}
+
+interface Particle {
+  id: number;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  color: string;
 }
 
 const LEVELS = [
   {
     id: 1,
     algo: 'FCFS' as Algo,
-    rule: 'FCFS (First-Come, First-Served)',
-    desc: 'Se ejecuta el proceso que llegó primero. ¡Cuidado con el efecto convoy!',
+    rule: 'FCFS',
+    desc: 'Haz clic en el proceso con la LLEGADA más baja.',
     dataKey: 'arrival' as keyof Process,
     processes: [
-      { id: 'p1', name: 'Chrome', emoji: '🌐', arrival: 3, burst: 5, priority: 2, color: 'bg-blue-600 border-blue-400' },
-      { id: 'p2', name: 'Editor', emoji: '📝', arrival: 1, burst: 2, priority: 3, color: 'bg-green-600 border-green-400' },
-      { id: 'p3', name: 'Juego', emoji: '🎮', arrival: 5, burst: 8, priority: 1, color: 'bg-red-600 border-red-400' },
+      { id: 'p1', name: 'Chrome', emoji: '🌐', arrival: 3, burst: 5, priority: 2, color: 'from-blue-600 to-blue-900 border-blue-400' },
+      { id: 'p2', name: 'Editor', emoji: '📝', arrival: 1, burst: 2, priority: 3, color: 'from-green-600 to-green-900 border-green-400' },
+      { id: 'p3', name: 'Juego', emoji: '🎮', arrival: 5, burst: 8, priority: 1, color: 'from-red-600 to-red-900 border-red-400' },
     ]
   },
   {
     id: 2,
     algo: 'SJF' as Algo,
-    rule: 'SJF (Shortest Job First)',
-    desc: 'Se ejecuta el proceso con la ráfaga más corta. Minimiza la espera promedio.',
+    rule: 'SJF',
+    desc: 'Haz clic en el proceso con la RÁFAGA más corta.',
     dataKey: 'burst' as keyof Process,
     processes: [
-      { id: 'p4', name: 'Música', emoji: '🎵', arrival: 2, burst: 3, priority: 4, color: 'bg-purple-600 border-purple-400' },
-      { id: 'p5', name: 'Descarga', emoji: '⬇️', arrival: 1, burst: 9, priority: 2, color: 'bg-slate-600 border-slate-400' },
-      { id: 'p6', name: 'Sistema', emoji: '🚨', arrival: 4, burst: 1, priority: 1, color: 'bg-orange-600 border-orange-400' },
+      { id: 'p4', name: 'Música', emoji: '🎵', arrival: 2, burst: 3, priority: 4, color: 'from-purple-600 to-purple-900 border-purple-400' },
+      { id: 'p5', name: 'Descarga', emoji: '⬇️', arrival: 1, burst: 9, priority: 2, color: 'from-slate-600 to-slate-900 border-slate-400' },
+      { id: 'p6', name: 'Sistema', emoji: '🚨', arrival: 4, burst: 1, priority: 1, color: 'from-orange-600 to-orange-900 border-orange-400' },
     ]
   },
   {
     id: 3,
     algo: 'PRIORITY' as Algo,
     rule: 'Prioridades',
-    desc: 'Se ejecuta el proceso con el número más bajo. Mayor prioridad primero.',
+    desc: 'Haz clic en el proceso con la PRIORIDAD más alta (número menor).',
     dataKey: 'priority' as keyof Process,
     processes: [
-      { id: 'p7', name: 'Chat', emoji: '💬', arrival: 1, burst: 4, priority: 3, color: 'bg-pink-600 border-pink-400' },
-      { id: 'p8', name: 'Antivirus', emoji: '🛡️', arrival: 2, burst: 6, priority: 1, color: 'bg-yellow-600 border-yellow-400' },
-      { id: 'p9', name: 'Video', emoji: '🎬', arrival: 3, burst: 5, priority: 4, color: 'bg-cyan-600 border-cyan-400' },
+      { id: 'p7', name: 'Chat', emoji: '💬', arrival: 1, burst: 4, priority: 3, color: 'from-pink-600 to-pink-900 border-pink-400' },
+      { id: 'p8', name: 'Antivirus', emoji: '🛡️', arrival: 2, burst: 6, priority: 1, color: 'from-yellow-600 to-yellow-900 border-yellow-400' },
+      { id: 'p9', name: 'Video', emoji: '🎬', arrival: 3, burst: 5, priority: 4, color: 'from-cyan-600 to-cyan-900 border-cyan-400' },
     ]
   }
 ];
+
+const LEVEL_TIME = 15; // Segundos por nivel
 
 export default function OsSimulatorGame() {
   const [gameState, setGameState] = useState<'idle' | 'playing' | 'won' | 'gameover'>('idle');
@@ -62,145 +70,190 @@ export default function OsSimulatorGame() {
   const [cpuProcess, setCpuProcess] = useState<Process | null>(null);
   const [lives, setLives] = useState(3);
   const [score, setScore] = useState(0);
-  const [errorId, setErrorId] = useState<string | null>(null);
+  const [combo, setCombo] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(LEVEL_TIME);
+  const [flyingId, setFlyingId] = useState<string | null>(null);
+  const [particles, setParticles] = useState<Particle[]>([]);
+  const [screenFlash, setScreenFlash] = useState(false);
+  const [errorShake, setErrorShake] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0); // Reloj del sistema
   
-  // Feedback educativo
-  const [feedback, setFeedback] = useState<{ text: string; isGood: boolean } | null>(null);
-
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
   const currentLevel = LEVELS[levelIndex];
 
   const playSound = (sound: string) => {
     try { new Audio(`/${sound}.mp3`).play().catch(() => {}); } catch (e) {}
   };
 
+  // --- TEMPORIZADOR DE PRESIÓN ---
   useEffect(() => {
-    if (lives <= 0 && gameState === 'playing') {
-      setGameState('gameover');
-      playSound('bsod_crash');
-    }
-  }, [lives, gameState]);
+    if (gameState !== 'playing' || isAnimating) return;
+
+    timerRef.current = setInterval(() => {
+      setTimeLeft(t => {
+        if (t <= 0.1) {
+          setGameState('gameover');
+          playSound('bsod_crash');
+          return 0;
+        }
+        return t - 0.1;
+      });
+    }, 100);
+
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, [gameState, isAnimating]);
 
   const startLevel = (index: number) => {
+    if (timerRef.current) clearInterval(timerRef.current);
     setLevelIndex(index);
-    const rawProcs = LEVELS[index].processes.map(p => ({
-      ...p,
-      state: 'Listo' as const,
-      waitingTime: 0,
-      turnaroundTime: 0
-    }));
-    setQueue(rawProcs.sort(() => Math.random() - 0.5));
+    setQueue([...LEVELS[index].processes].sort(() => Math.random() - 0.5));
     setCpuProcess(null);
     setLives(3);
     setScore(0);
+    setCombo(0);
+    setTimeLeft(LEVEL_TIME);
     setIsAnimating(false);
-    setErrorId(null);
-    setCurrentTime(0);
-    setFeedback(null);
+    setFlyingId(null);
+    setScreenFlash(false);
     setGameState('playing');
     playSound('select');
   };
 
-  const handleProcessClick = (proc: Process) => {
+  const spawnParticles = (x: number, y: number, color: string) => {
+    const newParticles: Particle[] = [];
+    const colors = ['#22d3ee', '#a855f7', '#f59e0b', '#ffffff', color];
+    for (let i = 0; i < 15; i++) {
+      newParticles.push({
+        id: Date.now() + i,
+        x,
+        y,
+        dx: (Math.random() - 0.5) * 300,
+        dy: (Math.random() - 0.5) * 300,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      });
+    }
+    setParticles(prev => [...prev, ...newParticles]);
+    setTimeout(() => setParticles(prev => prev.filter(p => !newParticles.includes(p))), 1000);
+  };
+
+  const handleProcessClick = (proc: Process, e: React.MouseEvent) => {
     if (isAnimating || gameState !== 'playing') return;
 
     let minValue = Infinity;
-    let correctProc = proc;
-
     queue.forEach(p => {
       const val = p[currentLevel.dataKey] as number;
-      if (val < minValue) {
-        minValue = val;
-        correctProc = p;
-      }
+      if (val < minValue) minValue = val;
     });
 
     const isCorrect = proc[currentLevel.dataKey] === minValue;
 
     if (isCorrect) {
       setIsAnimating(true);
-      setQueue(prev => prev.filter(p => p.id !== proc.id));
-      setCpuProcess(proc);
-      setScore(s => s + 10);
+      setFlyingId(proc.id);
+      
+      // Obtener posición del clic para partículas
+      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      spawnParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, proc.color.split(' ')[1]);
+
+      setScreenFlash(true);
+      setTimeout(() => setScreenFlash(false), 150);
       playSound('place');
 
-      // Cálculo de métricas
-      const newWait = currentTime - proc.arrival;
-      const newTurnaround = newWait + proc.burst;
-      const newTime = currentTime + proc.burst;
-      setCurrentTime(newTime);
-
-      // Feedback educativo
-      let reason = '';
-      if (currentLevel.algo === 'FCFS') reason = `llegó primero (t=0)`;
-      if (currentLevel.algo === 'SJF') reason = `tiene la ráfaga más corta (${proc.burst}s)`;
-      if (currentLevel.algo === 'PRIORITY') reason = `tiene la prioridad más alta (${proc.priority})`;
-      
-      setFeedback({ text: `¡Correcto! ${proc.name} ${reason}.`, isGood: true });
+      const newCombo = combo + 1;
+      const multiplier = Math.min(newCombo, 5);
+      setCombo(newCombo);
+      setScore(s => s + 10 * multiplier);
 
       setTimeout(() => {
-        setCpuProcess(null);
-        setIsAnimating(false);
-        setFeedback(null);
-        
-        if (queue.length === 1) {
-          if (levelIndex < LEVELS.length - 1) {
-            startLevel(levelIndex + 1);
-          } else {
-            setGameState('won');
-            playSound('victory');
+        setQueue(prev => prev.filter(p => p.id !== proc.id));
+        setCpuProcess(proc);
+        setFlyingId(null);
+
+        setTimeout(() => {
+          setCpuProcess(null);
+          setIsAnimating(false);
+          
+          if (queue.length === 1) {
+            if (levelIndex < LEVELS.length - 1) {
+              startLevel(levelIndex + 1);
+            } else {
+              setGameState('won');
+              playSound('victory');
+            }
           }
-        }
-      }, 2000); 
+        }, 1200);
+      }, 400); // Duración de la animación de vuelo
+      
     } else {
+      setCombo(0);
       setIsAnimating(true);
-      setErrorId(proc.id);
+      setErrorShake(true);
       setLives(l => l - 1);
-      setCurrentTime(t => t + 2); // Penalización de cambio de contexto
+      setTimeLeft(t => Math.max(0, t - 3)); // Penalización de 3 segundos
       playSound('error');
       
-      setFeedback({ 
-        text: `Incorrecto. El algoritmo era ${currentLevel.algo}. Revisa los datos en cian.`, 
-        isGood: false 
-      });
-
       setTimeout(() => {
-        setErrorId(null);
+        setErrorShake(false);
         setIsAnimating(false);
-        setFeedback(null);
-      }, 1500);
+      }, 600);
     }
   };
 
-  // Procesos terminados para mostrar métricas
-  const completedProcesses = currentLevel.processes.filter(
-    p => !queue.find(q => q.id === p.id) && p.id !== cpuProcess?.id
-  );
-
   return (
-    <section className="relative py-16 bg-[#05060a] border-t border-white/5 min-h-[600px] flex flex-col items-center justify-center font-sans overflow-hidden">
-      <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: `radial-gradient(#22d3ee 1px, transparent 1px)`, backgroundSize: '30px 30px' }} />
+    <section className={`relative py-16 bg-[#05060a] border-t border-white/5 min-h-[700px] flex flex-col items-center justify-center font-sans overflow-hidden ${errorShake ? 'animate-shake' : ''}`}>
+      
+      {/* FONDO ANIMADO DE GRID */}
+      <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ 
+        backgroundImage: `linear-gradient(#22d3ee 1px, transparent 1px), linear-gradient(90deg, #22d3ee 1px, transparent 1px)`, 
+        backgroundSize: '40px 40px',
+        animation: 'gridMove 4s linear infinite'
+      }} />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_20%,#05060a_100%)] pointer-events-none" />
+
+      {/* EFECTO SCREEN FLASH */}
+      {screenFlash && <div className="absolute inset-0 bg-white/20 z-50 pointer-events-none" />}
+
+      {/* PARTÍCULAS */}
+      {particles.map(p => (
+        <div 
+          key={p.id}
+          className="fixed w-2 h-2 rounded-full pointer-events-none z-50"
+          style={{ 
+            left: p.x, top: p.y, 
+            backgroundColor: p.color,
+            '--dx': `${p.dx}px`, '--dy': `${p.dy}px`,
+            animation: 'particleBurst 0.8s ease-out forwards'
+          } as React.CSSProperties}
+        />
+      ))}
 
       <div className="relative z-10 w-full max-w-5xl px-4 flex flex-col items-center">
         
-        {/* HEADER */}
-        <div className="w-full flex justify-between items-center mb-6 border-b border-white/10 pb-4">
+        {/* HEADER DINÁMICO */}
+        <div className="w-full flex justify-between items-center mb-6 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-cyan-500/20 rounded-lg flex items-center justify-center">
-              <Cpu className="text-cyan-400" size={24} />
+            <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 ${combo >= 3 ? 'bg-cyan-500/30 shadow-[0_0_20px_rgba(34,211,238,0.5)]' : 'bg-cyan-500/10'}`}>
+              <Cpu className={`transition-colors ${combo >= 3 ? 'text-cyan-300' : 'text-cyan-500'}`} size={28} />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-white">OS Kernel Challenge</h2>
-              <p className="text-slate-400 text-xs">Estados, Algoritmos y Métricas</p>
+              <h2 className="text-3xl font-black text-white tracking-tight">Kernel Challenge</h2>
+              <p className="text-cyan-400 text-xs font-mono">{currentLevel.rule} • Nivel {currentLevel.id}</p>
             </div>
           </div>
+          
           {gameState === 'playing' && (
-            <div className="flex gap-4 items-center">
-              <div className="text-sm font-mono text-cyan-300 flex items-center gap-1"><Clock size={14}/> t={currentTime}s</div>
+            <div className="flex gap-6 items-center">
+              <div className={`text-2xl font-black font-mono transition-all ${combo >= 3 ? 'text-cyan-300 scale-125' : 'text-slate-300'}`}>
+                {score}
+              </div>
+              {combo > 1 && (
+                <div className="flex items-center gap-1 bg-cyan-500/20 px-2 py-1 rounded text-cyan-300 text-sm font-bold animate-pulse">
+                  <Zap size={14}/> x{Math.min(combo, 5)}
+                </div>
+              )}
               <div className="flex gap-1">
                 {[0,1,2].map(i => (
-                  <div key={i} className={`w-3 h-3 rounded-full ${i < lives ? 'bg-red-500' : 'bg-slate-800'}`} />
+                  <div key={i} className={`w-4 h-4 rounded-sm transition-all duration-300 ${i < lives ? 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.6)]' : 'bg-slate-800'}`} />
                 ))}
               </div>
             </div>
@@ -208,114 +261,88 @@ export default function OsSimulatorGame() {
         </div>
 
         {gameState === 'playing' && (
-          <div className="w-full flex flex-col items-center gap-4 animate-fadeIn">
+          <div className="w-full flex flex-col items-center gap-6 animate-fadeIn">
             
-            {/* INSTRUCCIÓN */}
-            <div className="text-center bg-cyan-950/30 border border-cyan-500/30 px-6 py-2 rounded-2xl w-full max-w-2xl relative">
-              <div className="text-cyan-400 font-bold text-sm mb-1">{currentLevel.rule}</div>
-              <div className="text-slate-300 text-xs">{currentLevel.desc}</div>
-              
-              {/* FEEDBACK FLOTANTE */}
-              {feedback && (
-                <div className={`absolute top-full left-1/2 -translate-x-1/2 mt-2 px-4 py-2 rounded-lg text-sm font-bold shadow-lg z-50 animate-fadeIn whitespace-nowrap ${feedback.isGood ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
-                  {feedback.text}
-                </div>
-              )}
+            {/* BARRA DE TIEMPO */}
+            <div className="w-full max-w-3xl">
+              <div className="flex justify-between text-xs font-mono mb-1">
+                <span className="text-slate-400 flex items-center gap-1"><Clock size={12}/> TIEMPO DE RESPUESTA</span>
+                <span className={`${timeLeft < 5 ? 'text-red-400 animate-pulse' : 'text-cyan-400'}`}>{timeLeft.toFixed(1)}s</span>
+              </div>
+              <div className="h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                <div 
+                  className={`h-full transition-all duration-100 ${timeLeft < 5 ? 'bg-red-500' : 'bg-gradient-to-r from-cyan-500 to-blue-500'}`} 
+                  style={{ width: `${(timeLeft / LEVEL_TIME) * 100}%` }}
+                />
+              </div>
             </div>
 
-            {/* PANEL DE ESTADOS (Nuevo, Listo, Ejecutando) */}
-            <div className="w-full flex flex-col md:flex-row items-stretch gap-4">
+            {/* INSTRUCCIÓN */}
+            <div className="text-center bg-slate-900/80 border border-slate-700 px-6 py-2 rounded-full">
+              <span className="text-white font-medium text-sm">{currentLevel.desc}</span>
+            </div>
+
+            {/* ZONA DE JUEGO (CPU + COLA) */}
+            <div className="w-full flex flex-col md:flex-row items-center justify-center gap-16 relative mt-4">
               
-              {/* COLA DE LISTOS */}
-              <div className="flex-1 bg-[#0f172a] border border-slate-700 rounded-xl p-3">
-                <div className="text-[10px] font-mono text-slate-400 mb-3 flex justify-between">
-                  <span>COLA DE LISTOS (READY)</span>
-                  <span>{queue.length} procesos</span>
+              {/* CPU CON PULSO */}
+              <div className="relative flex flex-col items-center">
+                {!cpuProcess && (
+                  <div className="absolute inset-0 rounded-3xl border-2 border-cyan-500/50" style={{ animation: 'pulseRing 1.5s ease-out infinite' }} />
+                )}
+                <div className={`relative w-44 h-44 rounded-3xl border-4 flex flex-col items-center justify-center transition-all duration-300 z-10 ${
+                  cpuProcess 
+                    ? `${cpuProcess.color} border-white shadow-[0_0_60px_rgba(255,255,255,0.4)] scale-110` 
+                    : 'bg-[#0f172a] border-cyan-500/30 shadow-[inset_0_0_30px_rgba(34,211,238,0.1)]'
+                }`}>
+                  {cpuProcess ? (
+                    <>
+                      <span className="text-7xl mb-2 animate-bounce drop-shadow-2xl">{cpuProcess.emoji}</span>
+                      <span className="text-white font-black text-lg">{cpuProcess.name}</span>
+                      <span className="text-[10px] text-white/80 font-mono uppercase tracking-widest animate-pulse">Ejecutando</span>
+                    </>
+                  ) : (
+                    <>
+                      <Cpu size={56} className="text-cyan-500/50 mb-2" />
+                      <span className="text-cyan-500/70 font-mono text-xs font-bold tracking-widest">CPU IDLE</span>
+                    </>
+                  )}
                 </div>
-                <div className="flex flex-wrap gap-3">
+                <div className="mt-4 text-slate-500 text-xs font-mono tracking-widest">PROCESADOR</div>
+              </div>
+
+              {/* LÍNEA DE CONEXIÓN ANIMADA */}
+              <div className="hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-0.5 bg-gradient-to-r from-transparent via-cyan-500 to-transparent opacity-30" />
+
+              {/* COLA DE PROCESOS (TARJETAS 3D) */}
+              <div className="flex flex-col items-center">
+                <div className="text-slate-500 text-xs font-mono mb-4 tracking-widest">COLA DE LISTOS</div>
+                <div className="flex gap-6">
                   {queue.map(proc => (
                     <button
                       key={proc.id}
-                      onClick={() => handleProcessClick(proc)}
-                      className={`group relative flex flex-col items-center justify-center w-24 h-32 rounded-xl border-2 transition-all duration-200 ${
-                        errorId === proc.id ? 'bg-red-900 border-red-500 animate-shake' : `${proc.color} border-white/20 hover:-translate-y-2 hover:shadow-xl`
-                      }`}
+                      onClick={(e) => handleProcessClick(proc, e)}
+                      className={`group relative flex flex-col items-center justify-center w-32 h-44 rounded-2xl border-b-4 border-r-4 transition-all duration-200 transform perspective-1000 ${
+                        flyingId === proc.id ? 'animate-fly' : ''
+                      } bg-gradient-to-br ${proc.color} hover:-translate-y-3 hover:rotate-x-6 hover:shadow-2xl hover:border-white/50 cursor-pointer`}
                     >
-                      <span className="text-4xl mb-1">{proc.emoji}</span>
-                      <span className="text-white font-bold text-xs">{proc.name}</span>
+                      <span className="text-6xl mb-2 group-hover:scale-110 transition-transform duration-200">{proc.emoji}</span>
+                      <span className="text-white font-black text-base tracking-wide">{proc.name}</span>
                       
-                      <div className="w-full px-1 mt-2 flex flex-col gap-0.5">
-                        <div className={`flex justify-between text-[9px] font-mono px-1 py-0.5 rounded ${currentLevel.algo === 'FCFS' ? 'bg-black/50 text-cyan-300 font-bold' : 'text-white/60'}`}>
-                          <span>Llegada:</span> <span>{proc.arrival}</span>
+                      <div className="w-full px-3 mt-3 flex flex-col gap-1.5">
+                        <div className={`flex justify-between text-[10px] font-mono px-2 py-1 rounded ${currentLevel.algo === 'FCFS' ? 'bg-black/60 text-cyan-300 font-bold ring-1 ring-cyan-500/50' : 'text-white/50'}`}>
+                          <span>Llegada</span> <span>{proc.arrival}</span>
                         </div>
-                        <div className={`flex justify-between text-[9px] font-mono px-1 py-0.5 rounded ${currentLevel.algo === 'SJF' ? 'bg-black/50 text-cyan-300 font-bold' : 'text-white/60'}`}>
-                          <span>Ráfaga:</span> <span>{proc.burst}</span>
+                        <div className={`flex justify-between text-[10px] font-mono px-2 py-1 rounded ${currentLevel.algo === 'SJF' ? 'bg-black/60 text-cyan-300 font-bold ring-1 ring-cyan-500/50' : 'text-white/50'}`}>
+                          <span>Ráfaga</span> <span>{proc.burst}</span>
                         </div>
-                        <div className={`flex justify-between text-[9px] font-mono px-1 py-0.5 rounded ${currentLevel.algo === 'PRIORITY' ? 'bg-black/50 text-cyan-300 font-bold' : 'text-white/60'}`}>
-                          <span>Prioridad:</span> <span>{proc.priority}</span>
+                        <div className={`flex justify-between text-[10px] font-mono px-2 py-1 rounded ${currentLevel.algo === 'PRIORITY' ? 'bg-black/60 text-cyan-300 font-bold ring-1 ring-cyan-500/50' : 'text-white/50'}`}>
+                          <span>Prioridad</span> <span>{proc.priority}</span>
                         </div>
                       </div>
                     </button>
                   ))}
                 </div>
-              </div>
-
-              {/* CPU */}
-              <div className="flex flex-col items-center justify-center gap-2 bg-[#0f172a] border border-slate-700 rounded-xl p-3 w-full md:w-48 shrink-0">
-                <div className="text-[10px] font-mono text-slate-400">CPU (EJECUTANDO)</div>
-                <div className={`w-24 h-24 rounded-xl border-4 flex flex-col items-center justify-center transition-all duration-500 ${
-                  cpuProcess 
-                    ? `${cpuProcess.color} border-white shadow-[0_0_30px_rgba(255,255,255,0.2)] scale-105` 
-                    : 'bg-slate-900 border-dashed border-slate-700'
-                }`}>
-                  {cpuProcess ? (
-                    <>
-                      <span className="text-4xl mb-1 animate-bounce">{cpuProcess.emoji}</span>
-                      <span className="text-white font-bold text-xs">{cpuProcess.name}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Cpu size={32} className="text-slate-600 mb-1" />
-                      <span className="text-slate-500 text-[9px] font-bold">LIBRE</span>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* MÉTRICAS (Tabla de Terminados) */}
-            <div className="w-full bg-[#0f172a] border border-slate-700 rounded-xl p-3">
-              <div className="text-[10px] font-mono text-slate-400 mb-2 flex items-center gap-2">
-                <BarChart3 size={12} /> MÉTRICAS DEL SISTEMA (Procesos Terminados)
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-300">
-                  <thead className="text-[10px] text-slate-500 uppercase">
-                    <tr>
-                      <th className="pb-1">Proceso</th>
-                      <th className="pb-1">T. Llegada</th>
-                      <th className="pb-1">T. Ráfaga</th>
-                      <th className="pb-1">T. Espera</th>
-                      <th className="pb-1">T. Retorno</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {completedProcesses.map(p => (
-                      <tr key={p.id} className="border-t border-slate-800">
-                        <td className="py-1 flex items-center gap-1"><span>{p.emoji}</span> {p.name}</td>
-                        <td className="py-1">{p.arrival}s</td>
-                        <td className="py-1">{p.burst}s</td>
-                        <td className="py-1 text-yellow-400">{p.waitingTime}s</td>
-                        <td className="py-1 text-cyan-400">{p.turnaroundTime}s</td>
-                      </tr>
-                    ))}
-                    {completedProcesses.length === 0 && (
-                      <tr>
-                        <td colSpan={5} className="text-center py-4 text-slate-600 italic">Aún no hay procesos terminados</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
               </div>
             </div>
 
@@ -324,46 +351,72 @@ export default function OsSimulatorGame() {
 
         {/* PANTALLAS DE ESTADO */}
         {gameState === 'idle' && (
-          <div className="bg-[#0f172a] border-2 border-cyan-500/50 rounded-2xl p-10 max-w-lg w-full text-center shadow-2xl">
-            <Trophy size={64} className="mx-auto text-cyan-400 mb-6" />
-            <h3 className="text-2xl font-bold text-white mb-4">CPU Scheduler Challenge</h3>
+          <div className="bg-[#0f172a] border-2 border-cyan-500/50 rounded-3xl p-12 max-w-lg w-full text-center shadow-[0_0_50px_rgba(34,211,238,0.2)]">
+            <Trophy size={72} className="mx-auto text-cyan-400 mb-6 drop-shadow-[0_0_15px_rgba(34,211,238,0.5)]" />
+            <h3 className="text-3xl font-black text-white mb-3">Kernel Challenge</h3>
             <p className="text-slate-400 text-sm mb-8 leading-relaxed">
-              Selecciona el proceso correcto según el algoritmo indicado. Aprenderás cómo afecta el tiempo de espera y el tiempo de retorno.
+              Demuestra tus reflejos. Selecciona el proceso correcto antes de que el tiempo se agote. ¡Haz combos para multiplicar tus puntos!
             </p>
-            <button onClick={() => startLevel(0)} className="w-full py-4 bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-lg rounded-xl transition-all flex items-center justify-center gap-2">
-              <Play size={20} /> Comenzar Desafío
+            <button onClick={() => startLevel(0)} className="w-full py-4 bg-cyan-500 hover:bg-cyan-400 text-black font-black text-lg rounded-xl transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(34,211,238,0.4)] hover:scale-105">
+              <Play size={24} /> JUGAR
             </button>
           </div>
         )}
 
         {gameState === 'won' && (
-          <div className="bg-[#0f172a] border-2 border-green-500 rounded-2xl p-10 max-w-lg w-full text-center animate-fadeIn shadow-[0_0_50px_rgba(34,197,94,0.2)]">
-            <CheckCircle2 size={64} className="mx-auto text-green-400 mb-6" />
-            <h3 className="text-2xl font-bold text-white mb-2">¡Felicidades, Kernel Master!</h3>
-            <p className="text-slate-300 mb-8">Has completado los niveles y entendido las métricas de planificación.</p>
-            <button onClick={() => setGameState('idle')} className="w-full py-4 bg-green-500 hover:bg-green-400 text-black font-bold text-lg rounded-xl transition-all flex items-center justify-center gap-2">
-              <RefreshCw size={20} /> Jugar de Nuevo
+          <div className="bg-[#0f172a] border-2 border-green-500 rounded-3xl p-12 max-w-lg w-full text-center animate-fadeIn shadow-[0_0_80px_rgba(34,197,94,0.3)]">
+            <CheckCircle2 size={72} className="mx-auto text-green-400 mb-6 drop-shadow-[0_0_15px_rgba(34,197,94,0.5)]" />
+            <h3 className="text-3xl font-black text-white mb-2">¡SISTEMA OPTIMIZADO!</h3>
+            <p className="text-slate-300 mb-8 font-medium">Puntuación final: <span className="text-cyan-400 font-black text-2xl">{score}</span></p>
+            <button onClick={() => setGameState('idle')} className="w-full py-4 bg-green-500 hover:bg-green-400 text-black font-black text-lg rounded-xl transition-all flex items-center justify-center gap-2 hover:scale-105">
+              <RefreshCw size={20} /> VOLVER A JUGAR
             </button>
           </div>
         )}
 
         {gameState === 'gameover' && (
-          <div className="bg-[#0f172a] border-2 border-red-500 rounded-2xl p-10 max-w-lg w-full text-center animate-fadeIn shadow-[0_0_50px_rgba(239,68,68,0.2)]">
-            <XCircle size={64} className="mx-auto text-red-500 mb-6" />
-            <h3 className="text-2xl font-bold text-white mb-2">Sistema Colapsado</h3>
-            <p className="text-slate-300 mb-8">Demasiados errores de planificación. La CPU se ha bloqueado.</p>
-            <button onClick={() => startLevel(levelIndex)} className="w-full py-4 bg-red-500 hover:bg-red-400 text-white font-bold text-lg rounded-xl transition-all flex items-center justify-center gap-2">
-              <RefreshCw size={20} /> Reintentar Nivel
+          <div className="bg-[#0f172a] border-2 border-red-500 rounded-3xl p-12 max-w-lg w-full text-center animate-fadeIn shadow-[0_0_80px_rgba(239,68,68,0.3)]">
+            <XCircle size={72} className="mx-auto text-red-500 mb-6 drop-shadow-[0_0_15px_rgba(239,68,68,0.5)]" />
+            <h3 className="text-3xl font-black text-white mb-2">SISTEMA COLAPSADO</h3>
+            <p className="text-slate-300 mb-8">Se agotó el tiempo o perdiste todas las vidas.</p>
+            <button onClick={() => startLevel(levelIndex)} className="w-full py-4 bg-red-500 hover:bg-red-400 text-white font-black text-lg rounded-xl transition-all flex items-center justify-center gap-2 hover:scale-105">
+              <RefreshCw size={20} /> REINTENTAR
             </button>
           </div>
         )}
 
       </div>
       <style>{`
-        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-        .animate-shake { animation: shake 0.3s ease-in-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .animate-fadeIn { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fadeIn { animation: fadeIn 0.4s ease-out forwards; }
+        
+        @keyframes gridMove {
+          0% { background-position: 0 0; }
+          100% { background-position: 40px 40px; }
+        }
+
+        @keyframes pulseRing {
+          0% { transform: scale(1); opacity: 0.8; }
+          100% { transform: scale(1.4); opacity: 0; }
+        }
+
+        @keyframes particleBurst {
+          0% { transform: translate(0, 0) scale(1); opacity: 1; }
+          100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+        }
+
+        @keyframes flyToCpu {
+          0% { transform: scale(1); opacity: 1; }
+          30% { transform: scale(1.1) translateY(-20px) rotate(5deg); opacity: 1; }
+          100% { transform: scale(0.1) translate(-200px, -150px); opacity: 0; }
+        }
+        .animate-fly { animation: flyToCpu 0.4s ease-in forwards; pointer-events: none; }
+
+        .perspective-1000 { perspective: 1000px; }
+        .rotate-x-6:hover { transform: perspective(1000px) rotateX(6deg) translateY(-12px); }
       `}</style>
     </section>
   );
