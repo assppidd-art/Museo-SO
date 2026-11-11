@@ -59,7 +59,6 @@ export default function IPhoneSim() {
         {screen === 'weather' && <WeatherApp />}
         {screen === 'photos' && <PhotosApp />}
         
-        {/* NUEVAS APPS FUNCIONALES */}
         {screen === 'phone' && <PhoneApp />}
         {screen === 'mail' && <MailApp />}
         {screen === 'safari' && <SafariApp />}
@@ -312,7 +311,6 @@ function CustomIcon({ id }: { id: Screen }) {
   return null;
 }
 
-// ---------- APP DEL CLIMA (VENEZUELA - CARACAS) ----------
 function WeatherApp() {
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
 
@@ -373,7 +371,6 @@ function WeatherApp() {
   );
 }
 
-// ---------- APP DE NOTAS (CON PERSISTENCIA) ----------
 interface Note {
   id: string;
   text: string;
@@ -464,7 +461,6 @@ function NotesApp() {
   );
 }
 
-// ---------- APP DE FOTOS (GALERÍA) ----------
 function PhotosApp() {
   const [selected, setSelected] = useState<number | null>(null);
 
@@ -536,49 +532,6 @@ function playDTMF(key: string) {
   try {
     const freqs = DTMF_FREQUENCIES[key];
     if (!freqs) return;
-
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioCtx) return;
-
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-    const duration = 0.12; // 120ms (duración clásica de un tono DTMF)
-
-    // Ganancia principal (volumen)
-    const masterGain = ctx.createGain();
-    masterGain.gain.setValueAtTime(0.15, now);
-    masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-    masterGain.connect(ctx.destination);
-
-    // Generar las 2 frecuencias simultáneas
-    freqs.forEach((freq) => {
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      osc.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + duration);
-    });
-
-    // Cerrar el contexto después de que termine
-    setTimeout(() => ctx.close(), (duration + 0.1) * 1000);
-  } catch (e) {
-    // Silencioso si el navegador no soporta Web Audio
-  }
-}
-
-// ---------- TELÉFONO ----------
-const DTMF_FREQUENCIES: Record<string, [number, number]> = {
-  '1': [697, 1209], '2': [697, 1336], '3': [697, 1477],
-  '4': [770, 1209], '5': [770, 1336], '6': [770, 1477],
-  '7': [852, 1209], '8': [852, 1336], '9': [852, 1477],
-  '*': [941, 1209], '0': [941, 1336], '#': [941, 1477],
-};
-
-function playDTMF(key: string) {
-  try {
-    const freqs = DTMF_FREQUENCIES[key];
-    if (!freqs) return;
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
@@ -600,6 +553,7 @@ function playDTMF(key: string) {
   } catch (e) {}
 }
 
+// ---------- TELÉFONO ----------
 function PhoneApp() {
   const [number, setNumber] = useState('');
   const [calling, setCalling] = useState(false);
@@ -724,166 +678,6 @@ function PhoneApp() {
   );
 }
 
-function playDTMF(key: string) {
-  try {
-    const freqs = DTMF_FREQUENCIES[key];
-    if (!freqs) return;
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-    const duration = 0.12;
-    const masterGain = ctx.createGain();
-    masterGain.gain.setValueAtTime(0.15, now);
-    masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-    masterGain.connect(ctx.destination);
-    freqs.forEach((freq) => {
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      osc.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + duration);
-    });
-    setTimeout(() => ctx.close(), (duration + 0.1) * 1000);
-  } catch (e) {}
-}
-
-function PhoneApp() {
-  const [number, setNumber] = useState('');
-  const [calling, setCalling] = useState(false);
-  
-  const ringAudioRef = useRef<HTMLAudioElement | null>(null);
-  const ringIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const ringTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  // 🔊 Iniciar sonido de "ring ring"
-  const startRing = () => {
-    try {
-      stopRing();
-      const audio = new Audio('/select.mp3');
-      audio.volume = 0.2;
-      ringAudioRef.current = audio;
-
-      const playRing = () => {
-        if (ringAudioRef.current) {
-          ringAudioRef.current.currentTime = 0;
-          ringAudioRef.current.play().catch(() => {});
-          ringTimeoutRef.current = setTimeout(() => {
-            if (ringAudioRef.current) {
-              ringAudioRef.current.currentTime = 0;
-              ringAudioRef.current.play().catch(() => {});
-            }
-          }, 500);
-        }
-      };
-
-      playRing();
-      ringIntervalRef.current = setInterval(playRing, 2500);
-    } catch (e) {}
-  };
-
-  // 🔇 Detener sonido de llamada
-  const stopRing = () => {
-    if (ringIntervalRef.current) {
-      clearInterval(ringIntervalRef.current);
-      ringIntervalRef.current = null;
-    }
-    if (ringTimeoutRef.current) {
-      clearTimeout(ringTimeoutRef.current);
-      ringTimeoutRef.current = null;
-    }
-    if (ringAudioRef.current) {
-      ringAudioRef.current.pause();
-      ringAudioRef.current.currentTime = 0;
-      ringAudioRef.current = null;
-    }
-  };
-
-  // 🧹 Limpiar al salir de la app
-  useEffect(() => {
-    return () => stopRing();
-  }, []);
-
-  // 📞 Iniciar llamada
-  const startCall = () => {
-    if (!number) return;
-    setCalling(true);
-    startRing(); // Ring ring en bucle
-    try {
-      new Audio('/select.mp3').volume = 0.15;
-    } catch {}
-  };
-
-  // 📵 Colgar (detener ring + sonido de cortar)
-  const endCall = () => {
-    stopRing();
-    try {
-      new Audio('/error.mp3').play().catch(() => {});
-    } catch {}
-    setCalling(false);
-    setNumber('');
-  };
-
-  // 🔢 Marcar número con tono DTMF
-  const handleDial = (num: string) => {
-    if (number.length < 12) {
-      setNumber(number + num);
-      playDTMF(num);
-    }
-  };
-
-  // PANTALLA DE LLAMADA ACTIVA
-  if (calling) {
-    return (
-      <div className="absolute inset-0 flex flex-col items-center justify-between bg-black pt-[80px] pb-[60px] text-white">
-        <div className="text-center">
-          <div className="text-[24px] font-light mb-2">{number}</div>
-          <div className="text-[14px] text-gray-400 animate-pulse">Llamando...</div>
-        </div>
-        <button 
-          onClick={endCall}
-          className="w-[60px] h-[60px] rounded-full bg-red-600 flex items-center justify-center shadow-lg"
-        >
-          <PhoneOff size={28} />
-        </button>
-      </div>
-    );
-  }
-
-  // PANTALLA DE TECLADO
-  const keys = ['1','2','3','4','5','6','7','8','9','*','0','#'];
-  
-  return (
-    <div className="absolute inset-0 flex flex-col bg-[#1a1a1a] pt-[40px] px-6 pb-[40px]">
-      <div className="flex-1 flex items-center justify-center mb-4">
-        <span className="text-white text-[32px] font-light tracking-wider truncate w-full text-center">
-          {number || ' '}
-        </span>
-      </div>
-      <div className="grid grid-cols-3 gap-3 mb-6">
-        {keys.map(k => (
-          <button 
-            key={k} 
-            onClick={() => handleDial(k)} 
-            className="aspect-square rounded-full bg-[#333] text-white text-[24px] flex items-center justify-center active:bg-[#555] transition"
-          >
-            {k}
-          </button>
-        ))}
-      </div>
-      <div className="flex justify-center items-center gap-6">
-        <button 
-          onClick={startCall} 
-          className="w-[60px] h-[60px] rounded-full bg-green-600 flex items-center justify-center text-white shadow-lg active:scale-95 transition"
-        >
-          <PhoneCall size={28} />
-        </button>
-      </div>
-    </div>
-  );
-}
-
 // ---------- CORREO ----------
 function MailApp() {
   const emails = [
@@ -919,7 +713,6 @@ function MailApp() {
   );
 }
 
-// ---------- SAFARI ----------
 function SafariApp() {
   const [url, setUrl] = useState('www.museo-so.com');
   const [loading, setLoading] = useState(false);
@@ -961,7 +754,6 @@ function SafariApp() {
   );
 }
 
-// ---------- MAPAS ----------
 function MapsApp() {
   return (
     <div className="absolute inset-0 bg-[#e5e3df] flex flex-col">
@@ -973,19 +765,16 @@ function MapsApp() {
       </div>
       
       <div className="flex-1 relative overflow-hidden">
-        {/* Fondo de mapa falso con CSS */}
         <div className="absolute inset-0 opacity-30" style={{
           backgroundImage: 'linear-gradient(#9ecbff 2px, transparent 2px), linear-gradient(90deg, #9ecbff 2px, transparent 2px)',
           backgroundSize: '40px 40px',
           backgroundPosition: '-2px -2px'
         }}></div>
         
-        {/* Calles principales */}
         <div className="absolute top-1/2 left-0 right-0 h-4 bg-white transform -rotate-12 shadow-sm"></div>
         <div className="absolute top-0 bottom-0 left-1/3 w-4 bg-white transform rotate-12 shadow-sm"></div>
         <div className="absolute top-1/4 left-0 right-0 h-2 bg-yellow-200 shadow-sm"></div>
 
-        {/* Chincheta */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
           <div className="bg-red-500 text-white text-[10px] font-bold px-2 py-1 rounded-full shadow-lg mb-1">Tú</div>
           <div className="w-4 h-4 bg-red-500 rounded-full border-2 border-white shadow-md animate-pulse"></div>
@@ -1000,7 +789,6 @@ function MapsApp() {
   );
 }
 
-// ---------- CALENDARIO ----------
 function CalendarApp() {
   const today = new Date();
   const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
@@ -1039,7 +827,6 @@ function CalendarApp() {
   );
 }
 
-// ---------- CÁMARA ----------
 function CameraApp() {
   const [flash, setFlash] = useState(false);
   const [captured, setCaptured] = useState(false);
@@ -1058,7 +845,6 @@ function CameraApp() {
       {flash && <div className="absolute inset-0 bg-white z-50 pointer-events-none" />}
       
       <div className="flex-1 m-4 rounded-lg overflow-hidden relative border border-gray-800 bg-[#1a1a1a]">
-        {/* Visor simulado */}
         <div className="absolute inset-0 flex items-center justify-center text-gray-700">
           <Camera size={80} />
         </div>
@@ -1069,7 +855,6 @@ function CameraApp() {
           </div>
         )}
         
-        {/* Cuadrícula de la cámara */}
         <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-30 pointer-events-none">
           {Array.from({ length: 9 }).map((_, i) => <div key={i} className="border border-white/50" />)}
         </div>
@@ -1088,7 +873,6 @@ function CameraApp() {
   );
 }
 
-// ---------- AJUSTES ----------
 function SettingsApp() {
   const [wifi, setWifi] = useState(true);
   const [bluetooth, setBluetooth] = useState(false);
@@ -1155,7 +939,6 @@ function SettingsApp() {
   );
 }
 
-// ---------- APP STORE ----------
 function AppStoreApp() {
   const apps = [
     { name: 'WhatsApp', icon: '💬', cat: 'Redes sociales', color: 'bg-green-500' },
@@ -1172,7 +955,6 @@ function AppStoreApp() {
       </div>
       
       <div className="flex-1 overflow-y-auto p-4 pb-[50px] space-y-4">
-        {/* Banner */}
         <div className="rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 p-5 text-white shadow-md relative overflow-hidden">
           <div className="relative z-10">
             <div className="text-[10px] uppercase font-bold tracking-wider opacity-80 mb-1">App del Día</div>
@@ -1203,7 +985,6 @@ function AppStoreApp() {
   );
 }
 
-// ---------- CALCULADORA ----------
 function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
   const [display, setDisplay] = useState('0');
   const [acc, setAcc] = useState<number | null>(null);
@@ -1345,7 +1126,6 @@ function CalculatorApp({ onHome: _onHome }: { onHome: () => void }) {
   );
 }
 
-// ---------- MÚSICA ----------
 function MusicApp() {
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -1451,7 +1231,6 @@ function MusicApp() {
   );
 }
 
-// ---------- RELOJ ----------
 function ClockApp() {
   const [time, setTime] = useState(new Date());
   const [tab, setTab] = useState<'world' | 'alarm' | 'stopwatch'>('world');
