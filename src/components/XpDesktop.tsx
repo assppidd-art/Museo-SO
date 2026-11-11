@@ -552,35 +552,64 @@ function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
   if (view === 'impresora') {
     return (
       <div className="flex flex-col h-full bg-[#ECE9D8] text-black font-sans">
-        <div className="bg-[#ECE9D8] border-b border-gray-400 px-2 py-1 flex items-center justify-between text-[11px]">
+        <div className="bg-[#ECE9D8] border-b border-gray-400 px-2 py-0.5 flex items-center justify-between text-[10px]">
           <span className="font-bold text-[#003399]">📍 Impresora</span>
-          <button onClick={() => setView('mi-pc')} className="text-blue-600 hover:underline">← Volver a Mi PC</button>
+          <button onClick={() => setView('mi-pc')} className="text-blue-600 hover:underline">← Volver</button>
         </div>
-        <div className="p-4 flex-1 flex flex-col items-center">
-          <div className="w-48 h-32 bg-gray-300 border-4 border-gray-500 rounded-t-xl relative shadow-lg mt-4">
-            <div className="absolute top-2 left-2 right-2 h-8 bg-gray-800 rounded flex items-center justify-center text-green-400 text-xs font-mono">
-              {isPrinting ? 'IMPRIMIENDO...' : 'LISTA'}
-            </div>
-            <div className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-32 bg-white border border-gray-400 transition-all duration-300 flex flex-col items-center pt-2 ${isPrinting && printQueue.length > 0 ? 'h-24' : 'h-2'}`}>
-              {isPrinting && printQueue.length > 0 && (<><div className="w-24 h-1 bg-gray-300 mb-1"></div><div className="w-20 h-1 bg-gray-300 mb-1"></div><div className="w-24 h-1 bg-gray-300"></div></>)}
-            </div>
-            <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-48 h-4 bg-gray-400 border-x-4 border-b-4 border-gray-500 rounded-b-lg"></div>
-          </div>
-          <button onClick={handlePrint} className="mt-12 px-6 py-2 bg-gradient-to-b from-[#5BA8F0] to-[#0A5BD0] text-white font-bold rounded shadow-md active:scale-95 border border-blue-900">
-            Imprimir página de prueba
-          </button>
-          <div className="w-full max-w-md mt-6 bg-white border border-gray-400 h-32 overflow-y-auto">
-            <div className="bg-gray-200 px-2 py-1 text-xs font-bold border-b border-gray-400 flex justify-between">
-              <span>Cola de impresión</span><span>{printQueue.length} documento(s)</span>
-            </div>
-            {printQueue.map((doc, i) => (
-              <div key={doc.id} className="px-2 py-1 text-xs flex flex-col border-b border-gray-100">
-                <div className="flex justify-between mb-1"><span>{doc.name}</span><span>{i === 0 && isPrinting ? 'Imprimiendo...' : 'En espera'}</span></div>
-                <div className="w-full h-1.5 bg-gray-200 rounded overflow-hidden"><div className="h-full bg-blue-500 transition-all" style={{ width: `${doc.progress}%` }}></div></div>
+        
+        <div className="flex-1 flex flex-row p-2 gap-3 overflow-hidden items-center justify-center">
+          
+          {/* Visual de la Impresora (Más pequeña y horizontal) */}
+          <div className="flex flex-col items-center">
+            <div className="w-32 h-20 bg-gray-300 border-2 border-gray-500 rounded-t-lg relative shadow-md">
+              <div className="absolute top-1 left-1 right-1 h-5 bg-gray-800 rounded flex items-center justify-center text-green-400 text-[8px] font-mono">
+                {isPrinting ? 'IMPRIMIENDO' : 'LISTA'}
               </div>
-            ))}
-            {printQueue.length === 0 && <div className="text-center text-gray-500 text-xs mt-8 italic">La impresora está en espera.</div>}
+              {/* Hoja de papel saliendo */}
+              <div className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-20 bg-white border border-gray-400 transition-all duration-300 flex flex-col items-center pt-1 ${isPrinting && printQueue.length > 0 ? 'h-12' : 'h-1'}`}>
+                 {isPrinting && printQueue.length > 0 && (
+                   <>
+                     <div className="w-14 h-[1px] bg-gray-300 mb-0.5"></div>
+                     <div className="w-10 h-[1px] bg-gray-300 mb-0.5"></div>
+                     <div className="w-14 h-[1px] bg-gray-300"></div>
+                   </>
+                 )}
+              </div>
+              <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-32 h-2 bg-gray-400 border-x-2 border-b-2 border-gray-500 rounded-b-md"></div>
+            </div>
+
+            <button 
+              onClick={handlePrint}
+              className="mt-6 px-3 py-1 bg-gradient-to-b from-[#5BA8F0] to-[#0A5BD0] text-white text-[9px] font-bold rounded shadow-sm active:scale-95 border border-blue-900 whitespace-nowrap"
+            >
+              Imprimir Prueba
+            </button>
           </div>
+
+          {/* Cola de impresión (Lado derecho) */}
+          <div className="w-48 bg-white border border-gray-400 h-32 flex flex-col">
+            <div className="bg-gray-200 px-1 py-0.5 text-[9px] font-bold border-b border-gray-400 flex justify-between">
+              <span>Cola</span>
+              <span>{printQueue.length} doc(s)</span>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {printQueue.map((doc, i) => (
+                <div key={doc.id} className="px-1 py-0.5 text-[9px] flex flex-col border-b border-gray-100">
+                  <div className="flex justify-between mb-0.5">
+                    <span className="truncate max-w-[80px]">{doc.name}</span>
+                    <span>{i === 0 && isPrinting ? 'Imprimiendo' : 'Espera'}</span>
+                  </div>
+                  <div className="w-full h-1 bg-gray-200 rounded overflow-hidden">
+                    <div className="h-full bg-blue-500 transition-all" style={{ width: `${doc.progress}%` }}></div>
+                  </div>
+                </div>
+              ))}
+              {printQueue.length === 0 && (
+                <div className="text-center text-gray-400 text-[9px] mt-10 italic">En espera</div>
+              )}
+            </div>
+          </div>
+
         </div>
       </div>
     );
