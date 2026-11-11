@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Play, RotateCcw, Trophy, Heart, Cpu, ArrowRight, Shield, Sparkles, SkipForward } from 'lucide-react';
+import { Play, RotateCcw, Trophy, Heart, Cpu, ArrowRight, Shield, Sparkles, SkipForward, PauseCircle, PlayCircle } from 'lucide-react';
 
 // ============================================================
 // TIPOS
@@ -8,8 +8,9 @@ interface Platform { x: number; y: number; w: number; h: number; moving?: { axis
 interface Enemy { x: number; y: number; w: number; h: number; vx: number; vy: number; hp: number; type: 'virus' | 'bouncer' | 'faller' | 'boss'; baseY?: number; }
 interface Projectile { x: number; y: number; vx: number; vy: number; life: number; friendly: boolean; }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; color: string; }
+interface Coin { id: number; x: number; y: number; collected: boolean; }
 
-type GameState = 'idle' | 'cinematic-intro' | 'cinematic-level' | 'cinematic-boss' | 'cinematic-ending' | 'playing' | 'levelComplete' | 'won' | 'gameover';
+type GameState = 'idle' | 'cinematic-intro' | 'cinematic-level' | 'cinematic-boss' | 'cinematic-ending' | 'playing' | 'paused' | 'levelComplete' | 'won' | 'gameover';
 
 interface LevelDef {
   id: number; name: string; era: string; learn: string;
@@ -106,7 +107,7 @@ const createLevels = (): LevelDef[] => [
 ];
 
 // ============================================================
-// COMPONENTE DE CINEMÁTICA (CORREGIDO - ENTER/ESC + ESPACIO ADAPTADO)
+// COMPONENTE DE CINEMÁTICA
 // ============================================================
 function Cinematic({ 
   type, levelIdx, onSkip, onContinue, score 
@@ -124,7 +125,6 @@ function Cinematic({
   const levels = createLevels();
   const currentLevel = levels[levelIdx];
 
-  // Textos según el tipo de cinemática
   let scripts: string[] = [];
   let title = '';
   let subtitle = '';
@@ -133,87 +133,50 @@ function Cinematic({
     title = 'KERNEL QUEST';
     subtitle = 'LA AVENTURA DEL PROCESO';
     scripts = [
-      '> Iniciando sistema...',
-      '> Cargando línea de tiempo: 1969 - 2024',
-      '> Memoria disponible: 64 MB',
-      '> ',
-      '> En el principio, solo había texto.',
-      '> Pero la computadora evolucionó...',
-      '> Y con ella, los procesos.',
-      '> Ahora, tú eres uno de ellos.',
-      '> Tu misión: llegar al Kernel y recibir tu PID.',
+      '> Iniciando sistema...', '> Cargando línea de tiempo: 1969 - 2024',
+      '> Memoria disponible: 64 MB', '> ', '> En el principio, solo había texto.',
+      '> Pero la computadora evolucionó...', '> Y con ella, los procesos.',
+      '> Ahora, tú eres uno de ellos.', '> Tu misión: llegar al Kernel y recibir tu PID.',
       '> ⚠️ 5 eras te separan del núcleo. Prepárate.',
     ];
   } else if (type === 'level') {
-    title = currentLevel.era;
-    subtitle = currentLevel.name;
+    title = currentLevel.era; subtitle = currentLevel.name;
     scripts = [
-      `> Año: ${currentLevel.cinematicData.year}`,
-      `> Era: ${currentLevel.name}`,
-      `> ${currentLevel.cinematicData.fact}`,
-      `> `,
-      `> OBJETIVO: ${currentLevel.learn}`,
+      `> Año: ${currentLevel.cinematicData.year}`, `> Era: ${currentLevel.name}`,
+      `> ${currentLevel.cinematicData.fact}`, `> `, `> OBJETIVO: ${currentLevel.learn}`,
     ];
   } else if (type === 'boss') {
-    title = 'ALERTA CRÍTICA';
-    subtitle = 'SINGULARITY DETECTADO';
+    title = 'ALERTA CRÍTICA'; subtitle = 'SINGULARITY DETECTADO';
     scripts = [
-      '> ⚠️ ANOMALÍA DETECTADA EN EL KERNEL ⚠️',
-      '> ',
-      '> Un proceso antiguo ha despertado.',
-      '> Corrompido por años sin mantenimiento.',
-      '> Su nombre: KERNEL FANTASMA.',
-      '> ',
-      '> No hay vuelta atrás.',
-      '> Solo tú puedes detenerlo.',
+      '> ⚠️ ANOMALÍA DETECTADA EN EL KERNEL ⚠️', '> ',
+      '> Un proceso antiguo ha despertado.', '> Corrompido por años sin mantenimiento.',
+      '> Su nombre: KERNEL FANTASMA.', '> ', '> No hay vuelta atrás.', '> Solo tú puedes detenerlo.',
     ];
   } else if (type === 'ending') {
-    title = 'PID ASIGNADO';
-    subtitle = 'MISIÓN CUMPLIDA';
+    title = 'PID ASIGNADO'; subtitle = 'MISIÓN CUMPLIDA';
     scripts = [
-      '> Verificando integridad del Kernel... ✓',
-      '> Restaurando línea de tiempo... ✓',
-      '> ',
-      '> El museo ha sido salvado.',
-      '> Los virus han sido eliminados.',
-      '> ',
-      '> FELICIDADES, PROCESO.',
-      '> Tu PID es: 2024',
-      `> Puntuación final: ${score}`,
+      '> Verificando integridad del Kernel... ✓', '> Restaurando línea de tiempo... ✓',
+      '> ', '> El museo ha sido salvado.', '> Los virus han sido eliminados.', '> ',
+      '> FELICIDADES, PROCESO.', '> Tu PID es: 2024', `> Puntuación final: ${score}`,
     ];
   }
 
-  // Efecto de máquina de escribir
   useEffect(() => {
-    if (textIndex >= scripts.length) {
-      setShowContinue(true);
-      return;
-    }
-
+    if (textIndex >= scripts.length) { setShowContinue(true); return; }
     const currentLine = scripts[textIndex];
     if (charIndex < currentLine.length) {
       const timer = setTimeout(() => setCharIndex(c => c + 1), 20);
       return () => clearTimeout(timer);
     } else {
-      const timer = setTimeout(() => {
-        setTextIndex(t => t + 1);
-        setCharIndex(0);
-      }, 150);
+      const timer = setTimeout(() => { setTextIndex(t => t + 1); setCharIndex(0); }, 150);
       return () => clearTimeout(timer);
     }
   }, [textIndex, charIndex, scripts]);
 
-  // CONTROL DE TECLADO: ENTER para continuar, ESC para saltar
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && showContinue) {
-        e.preventDefault();
-        onContinue();
-      }
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onSkip();
-      }
+      if (e.key === 'Enter' && showContinue) { e.preventDefault(); onContinue(); }
+      if (e.key === 'Escape') { e.preventDefault(); onSkip(); }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
@@ -222,95 +185,51 @@ function Cinematic({
   const isRed = type === 'boss';
   const isGreen = type === 'intro';
   const isYellow = type === 'ending';
-
   const accentColor = isRed ? 'text-red-400' : isYellow ? 'text-yellow-300' : 'text-green-400';
   const borderColor = isRed ? 'border-red-500/50' : isYellow ? 'border-yellow-500/50' : 'border-green-500/30';
 
   return (
     <div className={`absolute inset-0 z-50 flex flex-col p-3 md:p-5 overflow-hidden ${
       isRed ? 'bg-gradient-to-br from-red-950 via-black to-red-950' :
-      isYellow ? 'bg-gradient-to-br from-yellow-950 via-black to-yellow-950' :
-      'bg-black'
+      isYellow ? 'bg-gradient-to-br from-yellow-950 via-black to-yellow-950' : 'bg-black'
     }`}>
+      <div className="absolute inset-0 pointer-events-none opacity-20" style={{ backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 255, 0, 0.1) 2px, rgba(0, 255, 0, 0.1) 4px)' }} />
+      {isRed && <div className="absolute inset-0 pointer-events-none animate-pulse" style={{ background: 'radial-gradient(circle at 50% 50%, rgba(239, 68, 68, 0.2), transparent 70%)' }} />}
       
-      {/* Scanlines */}
-      <div className="absolute inset-0 pointer-events-none opacity-20" style={{
-        backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 255, 0, 0.1) 2px, rgba(0, 255, 0, 0.1) 4px)'
-      }} />
-
-      {/* Efecto de glitch para el boss */}
-      {isRed && (
-        <div className="absolute inset-0 pointer-events-none animate-pulse" style={{
-          background: 'radial-gradient(circle at 50% 50%, rgba(239, 68, 68, 0.2), transparent 70%)'
-        }} />
-      )}
-
-      {/* Botón SKIP (pequeño, esquina) */}
-      <button 
-        onClick={onSkip}
-        className="absolute top-2 right-2 flex items-center gap-1 px-2 py-1 text-[10px] text-slate-500 hover:text-white border border-slate-700 hover:border-slate-500 rounded transition-all z-20"
-        title="Saltar (ESC)"
-      >
+      <button onClick={onSkip} className="absolute top-2 right-2 flex items-center gap-1 px-2 py-1 text-[10px] text-slate-500 hover:text-white border border-slate-700 hover:border-slate-500 rounded transition-all z-20" title="Saltar (ESC)">
         <SkipForward size={10} /> ESC
       </button>
 
-      {/* CONTENIDO PRINCIPAL (FLEX COLUMN, LLENA EL ESPACIO) */}
       <div className="relative z-10 w-full h-full max-w-4xl mx-auto flex flex-col">
-        
-        {/* Título (más pequeño) */}
         <div className="text-center shrink-0 mb-2">
-          <h1 className={`text-xl md:text-2xl font-black mb-1 tracking-tight ${
-            isRed ? 'text-red-500 animate-pulse' : isYellow ? 'text-yellow-400' : isGreen ? 'text-green-400' : 'text-cyan-400'
-          }`} style={{ textShadow: isRed ? '0 0 20px rgba(239, 68, 68, 0.8)' : '0 0 15px currentColor' }}>
+          <h1 className={`text-xl md:text-2xl font-black mb-1 tracking-tight ${isRed ? 'text-red-500 animate-pulse' : isYellow ? 'text-yellow-400' : isGreen ? 'text-green-400' : 'text-cyan-400'}`} style={{ textShadow: isRed ? '0 0 20px rgba(239, 68, 68, 0.8)' : '0 0 15px currentColor' }}>
             {title}
           </h1>
-          <p className={`text-[9px] md:text-[10px] font-mono tracking-[0.2em] ${
-            isRed ? 'text-red-300' : isYellow ? 'text-yellow-200' : isGreen ? 'text-green-300' : 'text-cyan-300'
-          }`}>
+          <p className={`text-[9px] md:text-[10px] font-mono tracking-[0.2em] ${isRed ? 'text-red-300' : isYellow ? 'text-yellow-200' : isGreen ? 'text-green-300' : 'text-cyan-300'}`}>
             {subtitle}
           </p>
         </div>
 
-        {/* Terminal (flexible, auto-scroll si es necesario) */}
         <div className={`flex-1 min-h-0 bg-black/80 border-2 rounded-lg p-2 md:p-3 font-mono text-[10px] md:text-[11px] overflow-y-auto ${borderColor}`}>
           {scripts.map((line, idx) => (
-            <div key={idx} className={`mb-0.5 leading-tight ${
-              idx === textIndex 
-                ? accentColor
-                : idx < textIndex 
-                  ? (isRed ? 'text-red-800' : isYellow ? 'text-yellow-800' : 'text-green-800')
-                  : 'text-transparent'
-            }`}>
+            <div key={idx} className={`mb-0.5 leading-tight ${idx === textIndex ? accentColor : idx < textIndex ? (isRed ? 'text-red-800' : isYellow ? 'text-yellow-800' : 'text-green-800') : 'text-transparent'}`}>
               {idx === textIndex ? line.slice(0, charIndex) : idx < textIndex ? line : ''}
-              {idx === textIndex && charIndex < line.length && (
-                <span className={accentColor}>▋</span>
-              )}
+              {idx === textIndex && charIndex < line.length && <span className={accentColor}>▋</span>}
             </div>
           ))}
         </div>
 
-        {/* HINT DE ENTER (fijo abajo, clickeable en móvil) */}
         <div className="shrink-0 h-10 flex items-center justify-center mt-2">
           {showContinue ? (
-            <button
-              onClick={onContinue}
-              className={`flex items-center gap-2 text-[10px] md:text-xs font-mono animate-pulse hover:scale-105 transition-transform ${accentColor}`}
-            >
+            <button onClick={onContinue} className={`flex items-center gap-2 text-[10px] md:text-xs font-mono animate-pulse hover:scale-105 transition-transform ${accentColor}`}>
               <kbd className="px-2 py-1 rounded bg-slate-800 border border-slate-600 text-white font-bold">ENTER</kbd>
               <span>para continuar</span>
             </button>
           ) : (
-            <div className="text-[10px] text-slate-600 font-mono">
-              [Presiona ENTER o ESPACIO al terminar]
-            </div>
+            <div className="text-[10px] text-slate-600 font-mono">[Presiona ENTER o ESPACIO al terminar]</div>
           )}
         </div>
       </div>
-
-      <style>{`
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .animate-fadeIn { animation: fadeIn 0.5s ease-out forwards; }
-      `}</style>
     </div>
   );
 }
@@ -323,7 +242,10 @@ export default function KernelQuest() {
   const [currentLevelIdx, setCurrentLevelIdx] = useState(0);
   const [hp, setHp] = useState(3);
   const [score, setScore] = useState(0);
+  const [highScore, setHighScore] = useState(0);
+  const [coinsCollected, setCoinsCollected] = useState(0);
   const [shake, setShake] = useState(false);
+  const [tutorialStep, setTutorialStep] = useState(0);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const levels = useRef(createLevels());
@@ -335,6 +257,7 @@ export default function KernelQuest() {
     enemies: [] as Enemy[],
     projectiles: [] as Projectile[],
     particles: [] as Particle[],
+    coins: [] as Coin[],
     keys: {} as Record<string, boolean>,
     lastTime: 0,
     running: false,
@@ -346,9 +269,25 @@ export default function KernelQuest() {
     gridColor: '#000',
     bossTimer: 0,
     bossAttackType: 0,
+    coinId: 0,
+    collectedThisLevel: 0,
   });
 
   const requestRef = useRef<number>();
+
+  // Cargar Récord
+  useEffect(() => {
+    const saved = localStorage.getItem('kq_highscore');
+    if (saved) setHighScore(parseInt(saved));
+  }, []);
+
+  const playSound = (sound: string, volume = 0.4) => {
+    try {
+      const audio = new Audio(`/${sound}.mp3`);
+      audio.volume = volume;
+      audio.play().catch(() => {});
+    } catch (e) {}
+  };
 
   const loadLevel = (idx: number) => {
     const lvl = levels.current[idx];
@@ -357,6 +296,7 @@ export default function KernelQuest() {
     e.enemies = lvl.enemies.map(en => ({ ...en }));
     e.projectiles = [];
     e.particles = [];
+    e.coins = [];
     e.cameraX = 0;
     e.worldWidth = lvl.worldWidth;
     e.groundY = lvl.groundY;
@@ -366,11 +306,22 @@ export default function KernelQuest() {
     e.levelFlagX = lvl.worldWidth - 100;
     e.bossTimer = 0;
     e.bossAttackType = 0;
+    e.collectedThisLevel = 0;
     e.player = {
       x: 50, y: lvl.groundY - 40, vx: 0, vy: 0, w: 28, h: 36,
       onGround: false, health: 3, invuln: 0, facingRight: true, shootCd: 0
     };
+    
+    // Generar Monedas
+    if (!lvl.hasBoss) {
+      for (let i = 0; i < 8; i++) {
+        e.coins.push({ id: e.coinId++, x: 300 + i * 250 + Math.random() * 50, y: 200 + Math.random() * 100, collected: false });
+      }
+    }
+
     setHp(3);
+    setCoinsCollected(0);
+    setTutorialStep(0);
   };
 
   const startLevel = (idx: number) => {
@@ -381,11 +332,14 @@ export default function KernelQuest() {
     setGameState('playing');
   };
 
-  // CONTROLES
+  // CONTROLES (Incluye pausa con P)
   useEffect(() => {
     const down = (ev: KeyboardEvent) => {
       engine.current.keys[ev.key.toLowerCase()] = true;
       if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(ev.key.toLowerCase())) ev.preventDefault();
+      
+      if (ev.key.toLowerCase() === 'p' && gameState === 'playing') setGameState('paused');
+      else if (ev.key.toLowerCase() === 'p' && gameState === 'paused') setGameState('playing');
     };
     const up = (ev: KeyboardEvent) => {
       engine.current.keys[ev.key.toLowerCase()] = false;
@@ -393,7 +347,7 @@ export default function KernelQuest() {
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
-  }, []);
+  }, [gameState]);
 
   // BUCLE PRINCIPAL
   useEffect(() => {
@@ -423,14 +377,26 @@ export default function KernelQuest() {
       if (keys['arrowleft'] || keys['a']) { p.vx = -MOVE_SPEED; p.facingRight = false; }
       if (keys['arrowright'] || keys['d']) { p.vx = MOVE_SPEED; p.facingRight = true; }
 
-      if (keys[' '] && p.onGround) { p.vy = JUMP_FORCE; p.onGround = false; }
+      if (keys[' '] && p.onGround) { 
+        p.vy = JUMP_FORCE; 
+        p.onGround = false; 
+        playSound('select', 0.2); // SONIDO SALTO
+        if (tutorialStep === 1) setTutorialStep(2);
+      }
 
       if ((keys['x'] || keys['j']) && p.shootCd <= 0) {
         p.shootCd = 0.25;
+        playSound('select', 0.15); // SONIDO DISPARO
         e.projectiles.push({
           x: p.x + p.w / 2 + (p.facingRight ? 20 : -20), y: p.y + p.h / 2,
           vx: p.facingRight ? 600 : -600, vy: 0, life: 1.5, friendly: true
         });
+        if (tutorialStep === 2) setTutorialStep(3);
+      }
+
+      // Tutorial
+      if (currentLevelIdx === 0) {
+        if (tutorialStep === 0 && (keys['arrowleft'] || keys['arrowright'] || keys['a'] || keys['d'])) setTutorialStep(1);
       }
 
       p.vy += GRAVITY * dt;
@@ -450,18 +416,45 @@ export default function KernelQuest() {
         }
       }
 
+      // Caer al vacío
       if (p.y > H + 100) {
         p.health -= 1; setHp(p.health);
+        playSound('error', 0.5); // SONIDO DAÑO
         setShake(true); setTimeout(() => setShake(false), 300);
-        if (p.health <= 0) { e.running = false; setGameState('gameover'); return; }
+        if (p.health <= 0) { 
+          e.running = false; 
+          setGameState('gameover'); 
+          playSound('bsod_crash', 0.7); // SONIDO MUERTE
+          if (score > highScore) { localStorage.setItem('kq_highscore', score.toString()); setHighScore(score); }
+          return; 
+        }
         p.x = Math.max(50, e.cameraX); p.y = e.groundY - 100; p.vy = 0; p.invuln = 1.5;
       }
 
       if (p.x < 0) p.x = 0;
       if (p.x > e.worldWidth - p.w) p.x = e.worldWidth - p.w;
 
+      // Cámara
       const targetCam = Math.max(0, Math.min(e.worldWidth - W, p.x - W / 3));
       e.cameraX += (targetCam - e.cameraX) * 8 * dt;
+
+      // Monedas
+      for (let i = e.coins.length - 1; i >= 0; i--) {
+        const coin = e.coins[i];
+        if (coin.collected) { e.coins.splice(i, 1); continue; }
+        if (p.x < coin.x + 15 && p.x + p.w > coin.x && p.y < coin.y + 15 && p.y + p.h > coin.y) {
+          coin.collected = true;
+          setScore(s => s + 10);
+          setCoinsCollected(c => c + 1);
+          e.collectedThisLevel++;
+          spawnParticles(coin.x, coin.y, '#fbbf24', 5);
+          playSound('place', 0.2); // SONIDO MONEDA
+          if (e.collectedThisLevel % 20 === 0) {
+            p.health = Math.min(3, p.health + 1);
+            setHp(p.health);
+          }
+        }
+      }
 
       // Proyectiles
       for (let i = e.projectiles.length - 1; i >= 0; i--) {
@@ -477,8 +470,8 @@ export default function KernelQuest() {
               en.hp -= 1; hit = true;
               spawnParticles(proj.x, proj.y, en.type === 'boss' ? '#ef4444' : '#f97316');
               if (en.hp <= 0) {
-                if (en.type === 'boss') { setScore(s => s + 500); spawnParticles(en.x + en.w / 2, en.y + en.h / 2, '#fbbf24', 40); }
-                else { setScore(s => s + 50); spawnParticles(en.x + en.w / 2, en.y + en.h / 2, '#f97316', 15); }
+                if (en.type === 'boss') { setScore(s => s + 500); spawnParticles(en.x + en.w / 2, en.y + en.h / 2, '#fbbf24', 40); playSound('victory', 0.6); }
+                else { setScore(s => s + 50); spawnParticles(en.x + en.w / 2, en.y + en.h / 2, '#f97316', 15); playSound('place', 0.3); }
                 e.enemies.splice(j, 1);
               }
               break;
@@ -525,10 +518,17 @@ export default function KernelQuest() {
 
         if (p.x < en.x + en.w && p.x + p.w > en.x && p.y < en.y + en.h && p.y + p.h > en.y && p.invuln <= 0) {
           p.health -= 1; setHp(p.health); p.invuln = 1.5; p.vy = -400;
+          playSound('error', 0.5); // SONIDO DAÑO
           setShake(true); setTimeout(() => setShake(false), 300);
           spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#ef4444', 20);
           if (en.type !== 'boss') e.enemies.splice(i, 1);
-          if (p.health <= 0) { e.running = false; setGameState('gameover'); return; }
+          if (p.health <= 0) { 
+            e.running = false; 
+            setGameState('gameover'); 
+            playSound('bsod_crash', 0.7); // SONIDO MUERTE
+            if (score > highScore) { localStorage.setItem('kq_highscore', score.toString()); setHighScore(score); }
+            return; 
+          }
         }
       }
 
@@ -539,9 +539,16 @@ export default function KernelQuest() {
         if (proj.x > p.x && proj.x < p.x + p.w && proj.y > p.y && proj.y < p.y + p.h && p.invuln <= 0) {
           p.health -= 1; setHp(p.health); p.invuln = 1.5;
           e.projectiles.splice(i, 1);
+          playSound('error', 0.5); // SONIDO DAÑO
           setShake(true); setTimeout(() => setShake(false), 300);
           spawnParticles(proj.x, proj.y, '#ef4444', 15);
-          if (p.health <= 0) { e.running = false; setGameState('gameover'); return; }
+          if (p.health <= 0) { 
+            e.running = false; 
+            setGameState('gameover'); 
+            playSound('bsod_crash', 0.7); // SONIDO MUERTE
+            if (score > highScore) { localStorage.setItem('kq_highscore', score.toString()); setHighScore(score); }
+            return; 
+          }
         }
       }
 
@@ -555,7 +562,10 @@ export default function KernelQuest() {
       // Nivel completado
       if (!lvl.hasBoss && p.x > e.levelFlagX && !e.levelReached) {
         e.levelReached = true; e.running = false;
-        setGameState('levelComplete'); return;
+        playSound('victory', 0.6); // SONIDO NIVEL COMPLETADO
+        setGameState('levelComplete'); 
+        if (score > highScore) { localStorage.setItem('kq_highscore', score.toString()); setHighScore(score); }
+        return;
       }
 
       // Boss derrotado
@@ -564,7 +574,7 @@ export default function KernelQuest() {
         if (!bossAlive) { e.running = false; setGameState('cinematic-ending'); return; }
       }
 
-      // ============ DIBUJAR ============
+      // DIBUJAR
       ctx.fillStyle = e.bgColor;
       ctx.fillRect(0, 0, W, H);
 
@@ -576,6 +586,23 @@ export default function KernelQuest() {
 
       ctx.save();
       ctx.translate(-e.cameraX, 0);
+
+      // Monedas
+      for (const coin of e.coins) {
+        if (coin.collected) continue;
+        ctx.fillStyle = '#fbbf24';
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(coin.x, coin.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('$', coin.x, coin.y + 1);
+      }
 
       for (const plat of e.platforms) {
         let platX = plat.x; let platY = plat.y;
@@ -661,18 +688,31 @@ export default function KernelQuest() {
 
       ctx.restore();
 
+      // HUD
       ctx.font = 'bold 14px monospace';
       ctx.fillStyle = '#22d3ee'; ctx.textAlign = 'left';
       ctx.fillText(`NIVEL ${currentLevelIdx + 1}/5`, 15, 25);
       ctx.fillStyle = '#fbbf24';
       ctx.fillText(`SCORE ${score}`, 15, 45);
 
+      // TUTORIAL (Solo en nivel 1)
+      if (currentLevelIdx === 0 && tutorialStep < 3) {
+        ctx.fillStyle = 'rgba(0,0,0,0.7)';
+        ctx.fillRect(W / 2 - 200, H - 60, 400, 40);
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.font = '14px monospace';
+        if (tutorialStep === 0) ctx.fillText('Usa ← → o A/D para moverte', W / 2, H - 35);
+        if (tutorialStep === 1) ctx.fillText('Presiona ESPACIO para saltar', W / 2, H - 35);
+        if (tutorialStep === 2) ctx.fillText('Presiona X para disparar', W / 2, H - 35);
+      }
+
       requestRef.current = requestAnimationFrame(loop);
     };
 
     requestRef.current = requestAnimationFrame(loop);
     return () => { if (requestRef.current) cancelAnimationFrame(requestRef.current); };
-  }, [gameState, currentLevelIdx, score]);
+  }, [gameState, currentLevelIdx, score, tutorialStep]);
 
   const spawnParticles = (x: number, y: number, color: string, count: number = 10) => {
     for (let i = 0; i < count; i++) {
@@ -685,9 +725,7 @@ export default function KernelQuest() {
     }
   };
 
-  // --- TRANSICIONES ENTRE ESTADOS ---
   const handleStartGame = () => setGameState('cinematic-intro');
-  
   const handleIntroContinue = () => startLevel(0);
   const handleSkipIntro = () => startLevel(0);
 
@@ -698,11 +736,9 @@ export default function KernelQuest() {
       return;
     }
     if (next === 4) {
-      // Antes del nivel 5 → cinemática del jefe
       setCurrentLevelIdx(next);
       setGameState('cinematic-boss');
     } else {
-      // Transición normal
       setCurrentLevelIdx(next);
       setGameState('cinematic-level');
     }
@@ -730,8 +766,8 @@ export default function KernelQuest() {
               <p className="text-slate-400 text-xs">La Aventura del Proceso</p>
             </div>
           </div>
-          {gameState === 'playing' && (
-            <div className="flex gap-3 items-center">
+          {(gameState === 'playing' || gameState === 'paused') && (
+            <div className="flex gap-4 items-center">
               <div className="flex gap-1">
                 {[0,1,2].map(i => (
                   <Heart key={i} size={20} className={i < hp ? 'text-red-500 fill-red-500' : 'text-slate-700'} />
@@ -750,17 +786,21 @@ export default function KernelQuest() {
           <canvas ref={canvasRef} width={900} height={400} className="block w-full max-w-[900px]" style={{ imageRendering: 'pixelated' }} />
 
           {/* ============ CINEMÁTICAS ============ */}
-          {gameState === 'cinematic-intro' && (
-            <Cinematic type="intro" levelIdx={0} onSkip={handleSkipIntro} onContinue={handleIntroContinue} />
-          )}
-          {gameState === 'cinematic-level' && (
-            <Cinematic type="level" levelIdx={currentLevelIdx} onSkip={handleLevelCinematicContinue} onContinue={handleLevelCinematicContinue} />
-          )}
-          {gameState === 'cinematic-boss' && (
-            <Cinematic type="boss" levelIdx={4} onSkip={handleBossCinematicContinue} onContinue={handleBossCinematicContinue} />
-          )}
-          {gameState === 'cinematic-ending' && (
-            <Cinematic type="ending" levelIdx={4} score={score} onSkip={handleEndingContinue} onContinue={handleEndingContinue} />
+          {gameState === 'cinematic-intro' && <Cinematic type="intro" levelIdx={0} onSkip={handleSkipIntro} onContinue={handleIntroContinue} />}
+          {gameState === 'cinematic-level' && <Cinematic type="level" levelIdx={currentLevelIdx} onSkip={handleLevelCinematicContinue} onContinue={handleLevelCinematicContinue} />}
+          {gameState === 'cinematic-boss' && <Cinematic type="boss" levelIdx={4} onSkip={handleBossCinematicContinue} onContinue={handleBossCinematicContinue} />}
+          {gameState === 'cinematic-ending' && <Cinematic type="ending" levelIdx={4} score={score} onSkip={handleEndingContinue} onContinue={handleEndingContinue} />}
+
+          {/* PAUSA */}
+          {gameState === 'paused' && (
+            <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center z-30 backdrop-blur-sm">
+              <PauseCircle size={64} className="text-cyan-400 mb-4" />
+              <h2 className="text-3xl font-black text-white mb-6">PAUSA</h2>
+              <button onClick={() => setGameState('playing')} className="px-6 py-2 bg-cyan-500 hover:bg-cyan-400 text-black font-black rounded-xl flex items-center gap-2">
+                <PlayCircle size={20} /> REANUDAR
+              </button>
+              <p className="text-slate-400 text-xs mt-4">Presiona 'P' para continuar</p>
+            </div>
           )}
 
           {/* PANTALLA DE INICIO */}
@@ -769,6 +809,14 @@ export default function KernelQuest() {
               <Cpu size={72} className="text-cyan-400 mb-4 animate-pulse" />
               <h2 className="text-4xl font-black text-white mb-2">KERNEL QUEST</h2>
               <p className="text-cyan-400 font-mono text-sm mb-6">LA AVENTURA DEL PROCESO</p>
+              
+              {highScore > 0 && (
+                <div className="bg-yellow-500/10 border border-yellow-500/30 px-4 py-2 rounded-lg mb-6 flex items-center gap-2">
+                  <Trophy size={16} className="text-yellow-400" />
+                  <span className="text-yellow-300 text-sm font-bold">RÉCORD: {highScore}</span>
+                </div>
+              )}
+
               <p className="text-slate-300 mb-8 max-w-md text-sm leading-relaxed">
                 Eres un proceso que acaba de nacer. Tu misión es atravesar 5 eras para llegar al Kernel y recibir tu PID.
               </p>
@@ -776,6 +824,7 @@ export default function KernelQuest() {
                 <div className="flex items-center gap-1"><kbd className="bg-slate-800 px-2 py-1 rounded border border-slate-600">← →</kbd> Mover</div>
                 <div className="flex items-center gap-1"><kbd className="bg-slate-800 px-2 py-1 rounded border border-slate-600">Espacio</kbd> Saltar</div>
                 <div className="flex items-center gap-1"><kbd className="bg-slate-800 px-2 py-1 rounded border border-slate-600">X</kbd> Disparar</div>
+                <div className="flex items-center gap-1"><kbd className="bg-slate-800 px-2 py-1 rounded border border-slate-600">P</kbd> Pausa</div>
               </div>
               <button onClick={handleStartGame} className="px-8 py-3 bg-cyan-500 hover:bg-cyan-400 text-black font-black rounded-xl flex items-center gap-2 transition-all hover:scale-105 shadow-[0_0_20px_rgba(34,211,238,0.5)]">
                 <Play size={20} /> COMENZAR AVENTURA
@@ -808,10 +857,10 @@ export default function KernelQuest() {
               <Trophy size={80} className="text-yellow-400 mb-4 drop-shadow-[0_0_20px_rgba(251,191,36,0.8)]" />
               <h2 className="text-4xl font-black text-white mb-2">¡PID ASIGNADO!</h2>
               <p className="text-yellow-400 font-mono text-sm mb-6">MISIÓN CUMPLIDA</p>
-              <p className="text-slate-300 mb-6 max-w-md">Has llegado al Kernel y derrotado al Jefe Final. Ahora eres un proceso con identidad propia.</p>
               <div className="bg-black/60 border border-yellow-500/30 rounded-xl p-4 mb-6">
                 <p className="text-xs text-slate-400 mb-1">PUNTUACIÓN FINAL</p>
                 <p className="text-4xl font-black text-yellow-400">{score}</p>
+                {score >= highScore && <p className="text-[10px] text-yellow-500 font-bold mt-1">¡NUEVO RÉCORD!</p>}
               </div>
               <button onClick={() => setGameState('idle')} className="px-8 py-3 bg-yellow-500 hover:bg-yellow-400 text-black font-black rounded-xl flex items-center gap-2 transition-all hover:scale-105">
                 <RotateCcw size={20} /> JUGAR DE NUEVO
