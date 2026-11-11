@@ -62,6 +62,7 @@ const createLevels = (): LevelDef[] => [
     id: 3, name: 'EL IMPERIO', era: '1995 · WINDOWS 95',
     learn: 'El Garbage Collector limpia archivos basura que caen del sistema.',
     bgColor: '#060b16', gridColor: 'rgba(34, 197, 94, 0.08)',
+    playerColor: '#22C55E', 
     worldWidth: 2400, groundY: 340,
     platforms: [{ x: 0, y: 340, w: 2400, h: 60 }],
     enemies: [
