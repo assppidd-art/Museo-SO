@@ -645,7 +645,13 @@ function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
                         <div className="w-3 h-3 bg-gray-300 rounded-full border border-gray-400"></div>
                       </button>
                     ) : (
-                      <div className="w-10 h-10 rounded-full border border-dashed border-gray-500 flex items-center justify-center text-[8px] text-gray-500">Vacío</div>
+                      <button 
+  onClick={() => { setDvdInserted(true); playSound('select'); }} 
+  className="w-10 h-10 rounded-full border-2 border-dashed border-gray-500 flex items-center justify-center text-[8px] text-gray-500 hover:bg-gray-200 hover:border-gray-700 hover:text-gray-700 transition cursor-pointer"
+  title="Haz clic para insertar un disco"
+>
+  + Disco
+</button>
                     )}
                   </div>
                 )}
