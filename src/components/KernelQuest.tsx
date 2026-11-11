@@ -682,15 +682,15 @@ export default function KernelQuest() {
       }
 
       if (p.invuln <= 0 || Math.floor(time / 100) % 2 === 0) {
-        ctx.shadowBlur = 20; ctx.shadowColor = '#22d3ee';
-        ctx.fillStyle = '#22d3ee';
-        ctx.fillRect(p.x, p.y, p.w, p.h);
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = '#000';
-        const eyeX = p.facingRight ? p.x + p.w - 10 : p.x + 6;
-        ctx.fillRect(eyeX, p.y + 10, 4, 4);
-        ctx.fillRect(eyeX + 6, p.y + 10, 4, 4);
-      }
+  ctx.shadowBlur = 20; ctx.shadowColor = lvl.playerColor; // ← CAMBIO
+  ctx.fillStyle = lvl.playerColor; // ← CAMBIO
+  ctx.fillRect(p.x, p.y, p.w, p.h);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#000';
+  const eyeX = p.facingRight ? p.x + p.w - 10 : p.x + 6;
+  ctx.fillRect(eyeX, p.y + 10, 4, 4);
+  ctx.fillRect(eyeX + 6, p.y + 10, 4, 4);
+}
 
       ctx.restore();
 
