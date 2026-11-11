@@ -79,6 +79,7 @@ const createLevels = (): LevelDef[] => [
     id: 4, name: 'LA MOVILIDAD', era: '2007 · IPHONE',
     learn: 'La RAM es limitada. El SO debe gestionar recursos cuidadosamente.',
     bgColor: '#0e0712', gridColor: 'rgba(236, 72, 153, 0.08)',
+    playerColor: '#EC4899',
     worldWidth: 2400, groundY: 340,
     platforms: [
       { x: 0, y: 340, w: 300, h: 60 },
@@ -99,6 +100,7 @@ const createLevels = (): LevelDef[] => [
     id: 5, name: 'EL JEFE FINAL', era: '2024 · IA GENERATIVA',
     learn: 'Los procesos pueden enfrentarse entre sí. Solo sobrevive el más eficiente.',
     bgColor: '#080712', gridColor: 'rgba(99, 102, 241, 0.1)',
+    playerColor: '#818CF8',
     worldWidth: 900, groundY: 340,
     platforms: [
       { x: 0, y: 340, w: 900, h: 60 }, { x: 100, y: 240, w: 120, h: 20 },
