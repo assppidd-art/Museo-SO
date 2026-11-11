@@ -150,7 +150,7 @@ export default function Win95Desktop() {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerDown={() => { setStartOpen(false); setProgramsOpen(false); }}
-      className="relative w-full h-[320px] overflow-hidden select-none"
+      className="relative w-full h-[450px] overflow-hidden select-none"
       style={{ background: desktopColor, fontFamily: 'Tahoma, "MS Sans Serif", sans-serif', transition: 'background 0.3s' }}
     >
       {/* desktop icons */}
