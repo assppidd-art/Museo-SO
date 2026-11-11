@@ -574,10 +574,48 @@ function PhoneApp() {
   const ringAudioRef = useRef<HTMLAudioElement | null>(null);
   const ringIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  const handleDial = (num: string) => {
-  if (number.length < 12) {
-    setNumber(number + num);
-    playDTMF(num); // ← NUEVO: suena el tono DTMF
+// Función para iniciar el sonido de "ring ring"
+const startRing = () => {
+  try {
+    // Detener cualquier ring anterior
+    stopRing();
+    
+    // Crear el audio (puedes usar 'select.mp3' o generar un tono)
+    const audio = new Audio('/select.mp3');
+    audio.volume = 0.2;
+    audio.loop = false;
+    ringAudioRef.current = audio;
+
+    // Reproducir en bucle manual (cada 2 segundos suena 2 veces)
+    const playRing = () => {
+      if (ringAudioRef.current) {
+        ringAudioRef.current.currentTime = 0;
+        ringAudioRef.current.play().catch(() => {});
+        // Segundo "ring" después de 500ms
+        setTimeout(() => {
+          if (ringAudioRef.current) {
+            ringAudioRef.current.currentTime = 0;
+            ringAudioRef.current.play().catch(() => {});
+          }
+        }, 500);
+      }
+    };
+
+    playRing();
+    ringIntervalRef.current = setInterval(playRing, 2500); // Cada 2.5s suena de nuevo
+  } catch (e) {}
+};
+
+// Función para detener el sonido de llamada
+const stopRing = () => {
+  if (ringIntervalRef.current) {
+    clearInterval(ringIntervalRef.current);
+    ringIntervalRef.current = null;
+  }
+  if (ringAudioRef.current) {
+    ringAudioRef.current.pause();
+    ringAudioRef.current.currentTime = 0;
+    ringAudioRef.current = null;
   }
 };
 
