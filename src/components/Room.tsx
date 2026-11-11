@@ -68,10 +68,9 @@ export default function Room({ room, index }: { room: RoomType; index: number })
           </p>
         </div>
 
-        {/* AQUÍ ESTÁ EL CAMBIO DE LA COLUMNA (1fr 1.5fr) */}
-        <div className={`grid lg:grid-cols-[1fr_1.5fr] gap-6 lg:gap-10 items-start ${reverse ? 'lg:[direction:rtl]' : ''}`}>
+        {/* ⬇️ CAMBIO: 1fr_2fr para dar más ancho a la pantalla del PC */}
+        <div className={`grid lg:grid-cols-[1fr_2fr] gap-6 lg:gap-10 items-start ${reverse ? 'lg:[direction:rtl]' : ''}`}>
           <div className={`[direction:ltr] rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur p-6 sm:p-8`}>
-           {/* TEXTO MÁS PEQUEÑO */}
            <p className="text-slate-300 leading-relaxed text-[13px] sm:text-[14px]">
               {room.description}
             </p>
