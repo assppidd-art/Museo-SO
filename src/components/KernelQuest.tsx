@@ -423,7 +423,7 @@ export default function KernelQuest() {
       if (keys['arrowleft'] || keys['a']) { p.vx = -MOVE_SPEED; p.facingRight = false; }
       if (keys['arrowright'] || keys['d']) { p.vx = MOVE_SPEED; p.facingRight = true; }
 
-      if ((keys[' '] || keys['arrowup'] || keys['w']) && p.onGround) { p.vy = JUMP_FORCE; p.onGround = false; }
+      if (keys[' '] && p.onGround) { p.vy = JUMP_FORCE; p.onGround = false; }
 
       if ((keys['x'] || keys['j']) && p.shootCd <= 0) {
         p.shootCd = 0.25;
