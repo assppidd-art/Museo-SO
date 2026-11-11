@@ -3,7 +3,7 @@ import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
 import Room from '@/components/Room';
 import FutureRoom from '@/components/FutureRoom';
-import DefiendeElKernel from '@/components/DefiendeElKernel';
+import KernelQuest from '@/components/KernelQuest';
 import Footer from '@/components/Footer';
 import GlossaryModal from '@/components/GlossaryModal';
 import { rooms } from '@/museumData';
