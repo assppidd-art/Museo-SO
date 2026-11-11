@@ -25,6 +25,33 @@ export default function Room({ room, index }: { room: RoomType; index: number })
 
   const isImage = room.icon.startsWith('/') || room.icon.endsWith('.jpeg') || room.icon.endsWith('.png') || room.icon.endsWith('.jpg') || room.icon.endsWith('.svg');
 
+  // Simuladores de PC (van abajo, full-width)
+  const pcSimulators = ['texto', 'gui', 'win95', 'xp'];
+  const isPCSim = pcSimulators.includes(room.id);
+
+  // Títulos de cada simulador
+  const simTitles: Record<string, string> = {
+    texto: 'Prueba la terminal',
+    gui: 'Prueba el escritorio gráfico',
+    win95: 'Prueba Windows 95',
+    xp: 'Prueba Windows XP / Internet',
+    movil: 'Prueba el iPhone',
+    asistente: 'Habla con el asistente',
+    generativa: 'Habla con la IA generativa',
+  };
+
+  // Renderizado del simulador
+  const renderSimulator = () => {
+    if (room.id === 'texto') return <DosTerminal />;
+    if (room.id === 'gui') return <MacDesktop />;
+    if (room.id === 'win95') return <Win95Desktop />;
+    if (room.id === 'xp') return <XpDesktop />;
+    if (room.id === 'movil') return <IPhoneSim />;
+    if (room.id === 'asistente') return <VoiceAssistant />;
+    if (room.id === 'generativa') return <GenAIChat />;
+    return null;
+  };
+
   return (
     <section
       id={room.id}
@@ -37,6 +64,7 @@ export default function Room({ room, index }: { room: RoomType; index: number })
       />
 
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
+        {/* HEADER */}
         <div className={`flex flex-col gap-4 mb-10 ${reverse ? 'items-end text-right' : 'items-start'}`}>
           <div className="flex items-center gap-3 text-xs tracking-[0.2em] uppercase text-slate-400">
             <span style={{ color: room.accent }}>{room.num}</span>
@@ -60,9 +88,11 @@ export default function Room({ room, index }: { room: RoomType; index: number })
           </p>
         </div>
 
-        {/* ⬇️ ESTE ES EL CAMBIO CLAVE: 1fr_2fr para que la pantalla ocupe 2/3 */}
-        <div className={`grid lg:grid-cols-[1fr_2fr] gap-6 lg:gap-10 items-start ${reverse ? 'lg:[direction:rtl]' : ''}`}>
-          <div className={`[direction:ltr] rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur p-6 sm:p-8`}>
+        {/* GRID DE 2 COLUMNAS: Descripción + Sistemas/Conceptos */}
+        <div className={`grid lg:grid-cols-2 gap-6 lg:gap-10 items-start ${reverse ? 'lg:[direction:rtl]' : ''}`}>
+          
+          {/* Columna izquierda: Descripción */}
+          <div className="[direction:ltr] rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur p-6 sm:p-8">
             <p className="text-slate-300 leading-relaxed text-[13px] sm:text-[14px]">
               {room.description}
             </p>
@@ -74,71 +104,40 @@ export default function Room({ room, index }: { room: RoomType; index: number })
               <p className="text-sm text-slate-200 leading-relaxed">{room.fact}</p>
             </div>
 
-            {room.id === 'texto' && (
+            {/* Simuladores NO-PC (iPhone, asistente, IA, procesos) se quedan aquí */}
+            {!isPCSim && room.id !== 'procesos' && renderSimulator() && (
               <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Prueba la terminal</div>
-                <DosTerminal />
+                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
+                  {simTitles[room.id]}
+                </div>
+                {renderSimulator()}
               </div>
             )}
 
-            {room.id === 'gui' && (
-              <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Prueba el escritorio gráfico</div>
-                <MacDesktop />
-              </div>
-            )}
-
-            {room.id === 'win95' && (
-              <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Prueba Windows 95</div>
-                <Win95Desktop />
-              </div>
-            )}
-
-            {room.id === 'xp' && (
-              <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Prueba Windows XP / Internet</div>
-                <XpDesktop />
-              </div>
-            )}
-
-            {room.id === 'movil' && (
-              <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Prueba el iPhone</div>
-                <IPhoneSim />
-              </div>
-            )}
-
-            {room.id === 'asistente' && (
-              <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Habla con el asistente</div>
-                <VoiceAssistant />
-              </div>
-            )}
-
-            {room.id === 'generativa' && (
-              <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Habla con la IA generativa</div>
-                <GenAIChat />
-              </div>
-            )}
-
+            {/* Sala 08: Tour + Simulador */}
             {room.id === 'procesos' && (
               <div className="mt-6 space-y-4">
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">1 · Aprende el concepto</div>
+                  <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
+                    1 · Aprende el concepto
+                  </div>
                   <TourGuiado />
                 </div>
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">2 · Prueba el simulador</div>
+                  <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
+                    2 · Prueba el simulador
+                  </div>
                   <ProcesosSim />
                 </div>
               </div>
             )}
           </div>
 
+          {/* Columna derecha: Sistemas y conceptos */}
           <div className="[direction:ltr]">
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-400 mb-4">Sistemas operativos destacados</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-400 mb-4">
+              Sistemas operativos destacados
+            </h3>
             <div className="flex flex-wrap gap-2.5 mb-8">
               {room.systemDetails.map((sys) => (
                 <button
@@ -165,7 +164,9 @@ export default function Room({ room, index }: { room: RoomType; index: number })
               </div>
             )}
 
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-400 mb-3">Conceptos clave</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-400 mb-3">
+              Conceptos clave
+            </h3>
             <div className="space-y-2">
               {room.concepts.map((c) => (
                 <div key={c.term} className="group rounded-lg border border-white/5 bg-white/[0.02] p-3 hover:bg-white/[0.05] transition">
@@ -178,6 +179,17 @@ export default function Room({ room, index }: { room: RoomType; index: number })
             </div>
           </div>
         </div>
+
+        {/* ⬇️ PANTALLA DEL PC FULL-WIDTH (Solo para salas de PC) */}
+        {isPCSim && (
+          <div className="mt-12">
+            <div className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: room.accent }} />
+              {simTitles[room.id]}
+            </div>
+            {renderSimulator()}
+          </div>
+        )}
       </div>
     </section>
   );
