@@ -633,29 +633,33 @@ function Documents({ openApp }: { openApp: (appId: AppId) => void }) {
               <div className="text-[9px] font-bold text-gray-600">Unidad D:</div>
 
               {/* Bandeja deslizante */}
-              <div 
-                className={`absolute bottom-0 left-0 right-0 bg-[#A0A0A0] border-t border-gray-500 transition-all duration-500 flex items-center justify-center ${
-                  dvdTrayOpen ? 'h-12' : 'h-0'
-                }`}
-              >
-                {dvdTrayOpen && (
-                  <div className="flex flex-col items-center justify-center w-full h-full">
-                    {dvdInserted ? (
-                      <button onClick={() => setDvdInserted(false)} className="w-10 h-10 bg-white rounded-full border-2 border-gray-400 flex items-center justify-center shadow hover:bg-gray-100">
-                        <div className="w-3 h-3 bg-gray-300 rounded-full border border-gray-400"></div>
-                      </button>
-                    ) : (
-                      <button 
-  onClick={() => { setDvdInserted(true); playSound('select'); }} 
-  className="w-10 h-10 rounded-full border-2 border-dashed border-gray-500 flex items-center justify-center text-[8px] text-gray-500 hover:bg-gray-200 hover:border-gray-700 hover:text-gray-700 transition cursor-pointer"
-  title="Haz clic para insertar un disco"
+<div 
+  className={`absolute bottom-0 left-0 right-0 bg-[#A0A0A0] border-t border-gray-500 transition-all duration-500 flex items-center justify-center ${
+    dvdTrayOpen ? 'h-12' : 'h-0'
+  }`}
 >
-  + Disco
-</button>
-                    )}
-                  </div>
-                )}
-              </div>
+  {dvdTrayOpen && (
+    <div className="flex flex-col items-center justify-center w-full h-full">
+      {dvdInserted ? (
+        <button 
+          onClick={() => { setDvdInserted(false); playSound('xp-click'); }} 
+          className="w-10 h-10 bg-white rounded-full border-2 border-gray-400 flex items-center justify-center shadow hover:bg-gray-100 active:scale-95 transition"
+          title="Haz clic para sacar el disco"
+        >
+          <div className="w-3 h-3 bg-gray-300 rounded-full border border-gray-400"></div>
+        </button>
+      ) : (
+        <button 
+          onClick={() => { setDvdInserted(true); playSound('select'); }} 
+          className="w-10 h-10 rounded-full border-2 border-dashed border-gray-500 flex items-center justify-center text-[8px] text-gray-500 hover:bg-gray-200 hover:border-gray-700 hover:text-gray-700 transition cursor-pointer active:scale-95"
+          title="Haz clic para insertar un disco"
+        >
+          + Disco
+        </button>
+      )}
+    </div>
+  )}
+</div>
             </div>
 
             <button 
