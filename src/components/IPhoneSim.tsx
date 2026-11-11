@@ -573,8 +573,11 @@ function PhoneApp() {
   const [calling, setCalling] = useState(false);
 
   const handleDial = (num: string) => {
-    if (number.length < 12) setNumber(number + num);
-  };
+  if (number.length < 12) {
+    setNumber(number + num);
+    playDTMF(num); // ← NUEVO: suena el tono DTMF
+  }
+};
 
   const startCall = () => {
     if (!number) return;
