@@ -594,18 +594,26 @@ function PhoneApp() {
 };
 
   if (calling) {
-    return (
-      <div className="absolute inset-0 flex flex-col items-center justify-between bg-black pt-[80px] pb-[60px] text-white">
-        <div className="text-center">
-          <div className="text-[24px] font-light mb-2">{number}</div>
-          <div className="text-[14px] text-gray-400 animate-pulse">Llamando...</div>
-        </div>
-        <button onClick={() => { setCalling(false); setNumber(''); }} className="w-[60px] h-[60px] rounded-full bg-red-600 flex items-center justify-center shadow-lg">
-          <PhoneOff size={28} />
-        </button>
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-between bg-black pt-[80px] pb-[60px] text-white">
+      <div className="text-center">
+        <div className="text-[24px] font-light mb-2">{number}</div>
+        <div className="text-[14px] text-gray-400 animate-pulse">Llamando...</div>
       </div>
-    );
-  }
+      <button 
+        onClick={() => { 
+          // 🔊 SONIDO DE COLGAR
+          try { new Audio('/error.mp3').play().catch(() => {}); } catch {}
+          setCalling(false); 
+          setNumber(''); 
+        }} 
+        className="w-[60px] h-[60px] rounded-full bg-red-600 flex items-center justify-center shadow-lg"
+      >
+        <PhoneOff size={28} />
+      </button>
+    </div>
+  );
+}
 
   const keys = ['1','2','3','4','5','6','7','8','9','*','0','#'];
 
