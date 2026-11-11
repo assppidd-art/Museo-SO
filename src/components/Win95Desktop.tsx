@@ -24,11 +24,11 @@ function playWin95Click() {
 }
 
 const APP_META: Record<AppId, { title: string; w: number; h: number }> = {
-  notepad: { title: 'Bloc de notas - Sin título', w: 450, h: 320 },
-  paint: { title: 'Paint - Sin título', w: 480, h: 360 },
-  calc: { title: 'Calculadora', w: 280, h: 380 },
-  explorer: { title: 'Explorador - C:\\', w: 650, h: 420 },
-  control: { title: 'Panel de Control', w: 450, h: 340 },
+  notepad: { title: 'Bloc de notas - Sin título', w: 520, h: 280 },
+  paint: { title: 'Paint - Sin título', w: 560, h: 320 },
+  calc: { title: 'Calculadora', w: 280, h: 320 },
+  explorer: { title: 'Explorador - C:\\', w: 720, h: 380 },
+  control: { title: 'Panel de Control', w: 480, h: 300 },
 };
 
 export default function Win95Desktop() {
