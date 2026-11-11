@@ -1,13 +1,26 @@
 import { useState, useEffect, useRef } from 'react';
 import { Cpu, Play, RefreshCw, CheckCircle2, MemoryStick, Layers } from 'lucide-react';
 
+/**
+ * DOCUMENTACIÓN DE SISTEMAS OPERATIVOS
+ * 
+ * Este simulador implementa conceptos reales de la teoría de Sistemas Operativos:
+ * 1. Gestión de Memoria Contigua: Los procesos ocupan bloques de 1MB.
+ * 2. Fragmentación Externa: Quedan huecos inutilizables si no se asigna bien.
+ * 3. Compactación (Desfragmentación): Consolida el espacio libre moviendo bloques.
+ * 4. Algoritmos de Planificación de CPU:
+ *    - FCFS: El primero en llegar a la cola de listos es el primero en ejecutarse.
+ *    - SJF: Se ejecuta el proceso con el menor tiempo de ráfaga (Burst).
+ *    - Prioridades: Se ejecuta el proceso con el número de prioridad más bajo (mayor prioridad).
+ */
+
 interface Process {
   id: string;
   name: string;
   emoji: string;
-  size: number;
-  burst: number;
-  priority: number;
+  size: number; // Memoria en MB
+  burst: number; // Tiempo de ráfaga de CPU
+  priority: number; // 1 (Alta) a 4 (Baja)
   color: string;
 }
 
@@ -15,7 +28,7 @@ interface GameLevel {
   id: number;
   algorithm: 'FCFS' | 'SJF' | 'PRIORITY';
   ramSize: number;
-  spawnRate: number;
+  spawnRate: number; // ms
   totalProcesses: number;
   instruction: string;
   processPool: Process[];
@@ -36,7 +49,7 @@ const LEVELS: GameLevel[] = [
     ramSize: 8,
     spawnRate: 4000,
     totalProcesses: 4,
-    instruction: 'FCFS (No Apropiativo): Envía a la CPU el proceso que entró primero a la RAM (busca el #1).',
+    instruction: 'FCFS: Envía a la CPU el proceso que entró primero a la RAM (busca el #1).',
     processPool: [PROCESS_POOL.nav, PROCESS_POOL.music]
   },
   {
@@ -45,7 +58,7 @@ const LEVELS: GameLevel[] = [
     ramSize: 10,
     spawnRate: 3500,
     totalProcesses: 6,
-    instruction: 'SJF (Shortest Job First): Envía a la CPU el proceso con el tiempo de ráfaga (Burst) más corto.',
+    instruction: 'SJF: Envía a la CPU el proceso con el tiempo de ráfaga (Burst) más corto.',
     processPool: [PROCESS_POOL.anti, PROCESS_POOL.nav, PROCESS_POOL.game]
   },
   {
@@ -99,6 +112,8 @@ export default function OsSimulatorGame() {
   };
 
   const startLevel = (index: number) => {
+    if (isCpuBusy.current) return; // Evitar doble clic rápido
+
     if (cpuTimeout.current) clearTimeout(cpuTimeout.current);
     if (spawnTimeout.current) clearTimeout(spawnTimeout.current);
     
@@ -307,7 +322,7 @@ export default function OsSimulatorGame() {
               {currentLevel.instruction}
             </div>
 
-            {/* CPU + RAM LADO A LADO EN PANTALLAS GRANDES */}
+            {/* CPU Y RAM LADO A LADO */}
             <div className="flex flex-col lg:flex-row gap-2">
               
               {/* CPU BOX */}
