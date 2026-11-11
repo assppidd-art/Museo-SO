@@ -15,6 +15,7 @@ type GameState = 'idle' | 'cinematic-intro' | 'cinematic-level' | 'cinematic-bos
 interface LevelDef {
   id: number; name: string; era: string; learn: string;
   bgColor: string; gridColor: string; worldWidth: number; groundY: number;
+  playerColor: string; // ← NUEVO: color del jugador según era
   platforms: Platform[]; enemies: Enemy[]; hasBoss: boolean;
   cinematicData: { year: string; fact: string; };
 }
