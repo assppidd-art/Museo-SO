@@ -580,13 +580,18 @@ function PhoneApp() {
 };
 
   const startCall = () => {
-    if (!number) return;
-    setCalling(true);
-    setTimeout(() => {
-      setCalling(false);
-      setNumber('');
-    }, 3000);
-  };
+  if (!number) return;
+  setCalling(true);
+  
+  try {
+    new Audio('/tono.mp3').play().catch(() => {});
+  } catch {}
+
+  setTimeout(() => {
+    setCalling(false);
+    setNumber('');
+  }, 3000);
+};
 
   if (calling) {
     return (
