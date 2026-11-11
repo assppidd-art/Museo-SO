@@ -204,8 +204,8 @@ export default function MacDesktop() {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerDown={() => { setSelectedIcon(null); setOpenMenu(null); }}
-      /* AQUÍ ESTÁ EL CAMBIO DE ALTURA (560px y 600px) */
-      className="relative w-full h-[420px] sm:h-[460px] overflow-hidden border-2 border-black"
+      /* AQUÍ ESTÁ EL CAMBIO DE ALTURA  */
+      className="relative w-full h-[280px] sm:h-[320px] overflow-hidden border-2 border-black"
       style={{
         background: '#D4D4D4',
         backgroundImage: 'radial-gradient(#999 1px, transparent 1px)',
