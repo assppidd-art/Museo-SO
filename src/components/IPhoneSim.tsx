@@ -522,6 +522,51 @@ function PhotosApp() {
   );
 }
 
+// ============================================================
+// GENERADOR DE TONOS DTMF (Marcado telefónico real)
+// ============================================================
+const DTMF_FREQUENCIES: Record<string, [number, number]> = {
+  '1': [697, 1209], '2': [697, 1336], '3': [697, 1477],
+  '4': [770, 1209], '5': [770, 1336], '6': [770, 1477],
+  '7': [852, 1209], '8': [852, 1336], '9': [852, 1477],
+  '*': [941, 1209], '0': [941, 1336], '#': [941, 1477],
+};
+
+function playDTMF(key: string) {
+  try {
+    const freqs = DTMF_FREQUENCIES[key];
+    if (!freqs) return;
+
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const duration = 0.12; // 120ms (duración clásica de un tono DTMF)
+
+    // Ganancia principal (volumen)
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(0.15, now);
+    masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    masterGain.connect(ctx.destination);
+
+    // Generar las 2 frecuencias simultáneas
+    freqs.forEach((freq) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      osc.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + duration);
+    });
+
+    // Cerrar el contexto después de que termine
+    setTimeout(() => ctx.close(), (duration + 0.1) * 1000);
+  } catch (e) {
+    // Silencioso si el navegador no soporta Web Audio
+  }
+}
+
 // ---------- TELÉFONO ----------
 function PhoneApp() {
   const [number, setNumber] = useState('');
