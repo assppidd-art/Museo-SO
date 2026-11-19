@@ -60,39 +60,45 @@ export default function DosTerminal() {
 
   const prompt = `${cwd}>`;
 
+  // ✅ FUNCIÓN CORREGIDA: Escribe línea por línea correctamente
   const pushTyped = useCallback((lines: string[]) => {
     setBusy(true);
     let lineIdx = 0;
     let charIdx = 0;
+
     const timer = setInterval(() => {
       if (lineIdx >= lines.length) {
         clearInterval(timer);
         setBusy(false);
         return;
       }
-      const full = lines[lineIdx];
+
+      const fullLine = lines[lineIdx];
       charIdx++;
+
       setHistory((prev) => {
         const next = [...prev];
-        const revealed = full.slice(0, charIdx);
-        const last = next[next.length - 1];
-        const expectedKey = `__typed_${lineIdx}`;
-        if (last && (last as Line & { key?: string }).key === expectedKey) {
-          next[next.length - 1] = { kind: 'output', text: revealed, ...({ key: expectedKey } as object) } as Line;
+        const isFirstChar = charIdx === 1;
+
+        if (isFirstChar) {
+          // Primera letra de una nueva línea: la agregamos
+          next.push({ kind: 'output', text: fullLine.slice(0, charIdx) });
         } else {
-          next.push({ kind: 'output', text: revealed, ...({ key: expectedKey } as object) } as Line);
+          // Actualizamos la última línea con más caracteres
+          if (next.length > 0) {
+            next[next.length - 1] = { kind: 'output', text: fullLine.slice(0, charIdx) };
+          }
         }
         return next;
       });
-      if (charIdx >= full.length) {
+
+      // Si terminamos la línea actual, saltamos a la siguiente
+      if (charIdx >= fullLine.length) {
         lineIdx++;
         charIdx = 0;
-        if (lineIdx < lines.length && lines[lineIdx] === '') {
-          setHistory((prev) => [...prev, { kind: 'output', text: '' }]);
-          lineIdx++;
-        }
       }
-    }, 50);
+    }, 30); // 30ms es más rápido que 50ms para que no se sienta lento
+
     return timer;
   }, []);
 
@@ -201,14 +207,12 @@ export default function DosTerminal() {
       <div className="pointer-events-none absolute inset-0 crt-lines opacity-60" />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_60%,rgba(0,0,0,0.55)_100%)]" />
 
-      {/* AQUÍ ESTÁ EL CAMBIO DE ALTURA (h-[460px] sm:h-[500px]) */}
       <div
         ref={scrollRef}
         className="relative h-[380px] sm:h-[420px] overflow-y-auto p-4 text-[14px] sm:text-[15px] leading-[1.6] text-[#33FF33]"
         style={{ textShadow: '0 0 6px rgba(51,255,51,0.55)' }}
       >
         {history.map((line, i) => {
-          const isTyped = (line as Line & { key?: string }).key?.startsWith('__typed_');
           if (line.kind === 'input') {
             return (
               <div key={i} className="whitespace-pre-wrap break-words">
@@ -217,10 +221,7 @@ export default function DosTerminal() {
             );
           }
           return (
-            <div
-              key={i}
-              className={`whitespace-pre-wrap break-words ${isTyped ? 'min-h-[1.5em]' : ''}`}
-            >
+            <div key={i} className="whitespace-pre-wrap break-words">
               {line.text || '\u00A0'}
             </div>
           );
