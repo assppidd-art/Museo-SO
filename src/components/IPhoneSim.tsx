@@ -1,5 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
-import { Plus, Trash2, ArrowLeft, RefreshCw, CloudOff, X, Phone, Mail, Compass, Map as MapIcon, Calendar as CalendarIcon, Camera, Settings, ShoppingBag, Search, Wifi, Bluetooth, Sun, Zap, PhoneCall, PhoneOff, Download, Share2 } from 'lucide-react';
+import { Plus, Trash2, ArrowLeft, RefreshCw, CloudOff, X, Phone, Mail, Compass, Map as MapIcon, Calendar as CalendarIcon, Camera, Settings, ShoppingBag, Search, Wifi, Bluetooth, Sun, Zap, PhoneCall, PhoneOff } from 'lucide-react';
 
 type Screen = 'lock' | 'home' | 'calculator' | 'music' | 'notes' | 'clock' | 'maps' | 'photos' | 'settings' | 'weather' | 'phone' | 'mail' | 'safari' | 'calendar' | 'camera' | 'appstore';
 
@@ -500,16 +500,20 @@ function NotesApp() {
   );
 }
 
+// ✅ PHOTOSAPP CORREGIDO: recarga las fotos del localStorage cada vez que se abre
 function PhotosApp() {
   const [selected, setSelected] = useState<number | null>(null);
-  const [userPhotos, setUserPhotos] = useState<string[]>(() => {
+  const [userPhotos, setUserPhotos] = useState<string[]>([]);
+
+  // ✅ FIX: leer las fotos del localStorage CADA VEZ que se monta la app
+  useEffect(() => {
     try {
       const saved = localStorage.getItem('iphone_user_photos');
-      return saved ? JSON.parse(saved) : [];
+      setUserPhotos(saved ? JSON.parse(saved) : []);
     } catch {
-      return [];
+      setUserPhotos([]);
     }
-  });
+  }, []);
 
   const photos = [
     { bg: 'linear-gradient(135deg, #f6d365, #fda085)', icon: '🏖️' },
@@ -527,26 +531,45 @@ function PhotosApp() {
     <div className="absolute inset-0 bg-[#1a1a1a] pt-[30px] flex flex-col">
       {selected === null ? (
         <>
-          <div className="px-4 py-2 border-b border-white/10 text-white text-[16px] font-semibold mb-2">Álbumes Recientes</div>
+          <div className="px-4 py-2 border-b border-white/10 text-white text-[16px] font-semibold mb-2 flex justify-between items-center">
+            <span>Álbumes Recientes</span>
+            {userPhotos.length > 0 && (
+              <span className="text-[11px] text-white/50">{userPhotos.length} foto(s)</span>
+            )}
+          </div>
           <div className="flex-1 overflow-y-auto px-1 pb-[50px]">
-            {/* Fotos tomadas por el usuario (primero) */}
+            {/* 📸 Fotos tomadas por el usuario */}
             {userPhotos.length > 0 && (
               <>
-                <div className="px-3 py-1 text-[10px] uppercase tracking-wider text-white/50 font-semibold">
-                  📸 Mis fotos ({userPhotos.length})
+                <div className="px-3 py-1 text-[10px] uppercase tracking-wider text-emerald-400 font-semibold flex items-center gap-1">
+                  📸 Mis fotos
                 </div>
-                <div className="grid grid-cols-3 gap-1 mb-2">
+                <div className="grid grid-cols-3 gap-1 mb-3">
                   {userPhotos.map((url, i) => (
                     <div 
                       key={`user-${i}`}
-                      className="aspect-square rounded-sm overflow-hidden cursor-pointer active:opacity-70 transition bg-gray-800"
+                      className="aspect-square rounded-sm overflow-hidden cursor-pointer active:opacity-70 transition bg-gray-800 border border-emerald-500/30"
+                      onClick={() => {
+                        const w = window.open();
+                        if (w) {
+                          w.document.write(`<img src="${url}" style="max-width:100%;max-height:100vh;margin:auto;display:block;" />`);
+                        }
+                      }}
                     >
-                      <img src={url} alt={`Foto ${i + 1}`} className="w-full h-full object-cover" />
+                      <img 
+                        src={url} 
+                        alt={`Foto ${i + 1}`} 
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
                     </div>
                   ))}
                 </div>
               </>
             )}
+
             {/* Fotos de ejemplo */}
             <div className="px-3 py-1 text-[10px] uppercase tracking-wider text-white/50 font-semibold">
               Álbumes de ejemplo
@@ -563,6 +586,12 @@ function PhotosApp() {
                 </div>
               ))}
             </div>
+
+            {userPhotos.length === 0 && (
+              <div className="text-center text-gray-500 text-[11px] mt-6 px-4">
+                Aún no has tomado fotos. Abre la app Cámara 📸 y toca el botón blanco.
+              </div>
+            )}
           </div>
         </>
       ) : (
@@ -571,7 +600,7 @@ function PhotosApp() {
             <button onClick={() => setSelected(null)} className="p-2">
               <X size={24} />
             </button>
-            <span className="font-semibold">Foto {selected + 1} de 9</span>
+            <span className="font-semibold">Foto {selected + 1} de {photos.length}</span>
             <div className="w-8"></div>
           </div>
           <div className="flex-1 flex items-center justify-center">
@@ -885,7 +914,7 @@ function CalendarApp() {
 }
 
 // ============================================================
-// ✅ CÁMARA HÍBRIDA: REAL + FALLBACK SIMULADO
+// ✅ CÁMARA HÍBRIDA: REAL + FALLBACK SIMULADO + COMPRESIÓN
 // ============================================================
 function CameraApp() {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -916,14 +945,43 @@ function CameraApp() {
     const url = URL.createObjectURL(file);
     setPhotoUrl(url);
 
-    // Intentar guardar en galería usando navigator.share
+    // ✅ COMPRESIÓN: redimensionar a máx 800px y calidad 0.7 antes de guardar
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        const maxW = 800;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.7);
+
+        // Guardar en localStorage (solo últimas 10 fotos)
+        const existing = JSON.parse(localStorage.getItem('iphone_user_photos') || '[]');
+        existing.push(compressed);
+        const limited = existing.slice(-10);
+        try {
+          localStorage.setItem('iphone_user_photos', JSON.stringify(limited));
+        } catch {
+          // Si localStorage está lleno, dejar solo 5
+          localStorage.setItem('iphone_user_photos', JSON.stringify(existing.slice(-5)));
+        }
+      } catch (err) {
+        console.error('Error comprimiendo imagen:', err);
+      }
+    };
+    img.src = url;
+
+    // Intentar guardar en galería real usando navigator.share
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
           title: 'Foto del simulador',
         });
-        // El usuario eligió "Guardar imagen" en el panel del sistema
         setCaptured(true);
         setStatusMsg('📸 Foto guardada en galería');
         setTimeout(() => {
@@ -947,26 +1005,11 @@ function CameraApp() {
       // El usuario canceló el panel de compartir — no hacer nada
     }
 
-    // Guardar en la galería interna del simulador (localStorage)
-    try {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const base64 = reader.result as string;
-        const existing = JSON.parse(localStorage.getItem('iphone_user_photos') || '[]');
-        existing.push(base64);
-        // Limitar a 20 fotos para no reventar localStorage
-        const limited = existing.slice(-20);
-        localStorage.setItem('iphone_user_photos', JSON.stringify(limited));
-      };
-      reader.readAsDataURL(file);
-    } catch {}
-
     // Limpiar el input para permitir tomar otra foto
     e.target.value = '';
   };
 
   const takePhoto = () => {
-    // Si el navegador soporta cámara, abrir cámara nativa
     if (inputRef.current) {
       try {
         inputRef.current.click();
