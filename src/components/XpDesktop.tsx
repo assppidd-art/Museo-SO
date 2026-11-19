@@ -105,7 +105,7 @@ export default function XpDesktop() {
 
   if (shuttingDown) {
     return (
-      <div className="w-full h-[450px] flex flex-col items-center justify-center bg-[#5A7EDC] text-white font-sans select-none">
+            <div className="w-full h-[480px] flex flex-col items-center justify-center bg-[#5A7EDC] text-white font-sans select-none">
         <div className="flex items-center gap-4 mb-8">
           <span className="text-4xl">🪟</span>
           <h2 className="text-3xl font-bold tracking-wide drop-shadow-md">Windows se está cerrando...</h2>
