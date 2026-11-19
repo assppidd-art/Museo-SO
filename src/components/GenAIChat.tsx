@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { Mic, MicOff, PhoneOff, Phone, Volume2, Sparkles } from 'lucide-react';
 
 type Action = 'image' | 'summary' | 'organize' | 'text';
+type Mode = 'chat' | 'call';
 
 interface ChatMsg {
   id: number;
@@ -13,20 +15,22 @@ interface ChatMsg {
 let seq = 0;
 
 export default function GenAIChat() {
+  const [mode, setMode] = useState<Mode>('chat');
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       id: seq++,
       role: 'ai',
-      text: 'Soy un asistente de IA generativa. Puedo crear imágenes, resumir textos u organizar tus archivos. Escribe un comando para empezar.',
+      text: 'Soy un asistente de IA generativa. Puedo crear imágenes, resumir textos u organizar tus archivos. Escribe un comando o toca 🎙️ para hablarme.',
     },
   ]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [messages, busy]);
+  }, [messages, busy, listening]);
 
   const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -47,7 +51,7 @@ export default function GenAIChat() {
         ...prev,
         { id: seq++, role: 'ai', text: 'Aquí tienes la imagen generada:', action: 'image', payload: JSON.stringify({ colors, seed }) },
       ]);
-    } else if (c.includes('resume') || c.includes('resumen') || c.includes('resume texto')) {
+    } else if (c.includes('resume') || c.includes('resumen')) {
       await delay(1500);
       const summaries = [
         'La inteligencia artificial generativa crea contenido nuevo a partir de patrones aprendidos. No copia, sino que sintetiza. En los sistemas operativos, resume documentos, redacta correos y organiza información automáticamente.',
@@ -58,7 +62,7 @@ export default function GenAIChat() {
         ...prev,
         { id: seq++, role: 'ai', text: summaries[Math.floor(Math.random() * summaries.length)], action: 'summary' },
       ]);
-    } else if (c.includes('organiza') || c.includes('ordena') || c.includes('archivos') || c.includes('organiza archivos')) {
+    } else if (c.includes('organiza') || c.includes('ordena') || c.includes('archivos')) {
       await delay(1400);
       const files = ['Informe.pdf', 'Foto.png', 'Notas.txt', 'Música.mp3', 'Video.mp4', 'Factura.docx', 'Captura.jpg', 'Datos.csv'];
       setMessages((prev) => [
@@ -102,8 +106,37 @@ export default function GenAIChat() {
     }, 500 + Math.random() * 500);
   };
 
+  // Simular dictado por voz en el chat
+  const simulateVoice = () => {
+    if (busy || listening) return;
+    setListening(true);
+    const prompts = ['genera una imagen', 'resume texto', 'organiza archivos', 'quién eres', 'hola'];
+    const picked = prompts[Math.floor(Math.random() * prompts.length)];
+    setInput(picked);
+
+    setTimeout(() => {
+      setListening(false);
+      // Auto-enviar como si viniera de la voz
+      const t = picked.trim();
+      if (!t) return;
+      setMessages((prev) => [...prev, { id: seq++, role: 'user', text: t }]);
+      setInput('');
+      setBusy(true);
+      setTimeout(async () => {
+        setBusy(false);
+        await generate(t);
+      }, 500 + Math.random() * 500);
+    }, 2000);
+  };
+
   const suggestions = ['genera una imagen', 'resume texto', 'organiza archivos', 'quién eres'];
 
+  // ============ MODO LLAMADA ============
+  if (mode === 'call') {
+    return <CallMode onExit={() => setMode('chat')} />;
+  }
+
+  // ============ MODO CHAT ============
   return (
     <div
       className="relative w-full max-w-md mx-auto rounded-2xl overflow-hidden border border-white/10 flex flex-col"
@@ -118,9 +151,22 @@ export default function GenAIChat() {
           <div className="w-7 h-7 rounded-lg flex items-center justify-center text-[14px]" style={{ background: 'linear-gradient(135deg, #6366F1, #A855F7)' }}>
             ✨
           </div>
-          <span className="text-white text-[13px] font-semibold">IA Generativa</span>
+          <div className="flex flex-col">
+            <span className="text-white text-[13px] font-semibold leading-tight">IA Generativa</span>
+            <span className="text-[9px] text-emerald-400 leading-tight flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              En línea
+            </span>
+          </div>
         </div>
-        <span className="text-[10px] text-white/40 uppercase tracking-wider">Copilot</span>
+        <button
+          onClick={() => setMode('call')}
+          disabled={busy}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-[11px] font-semibold hover:brightness-110 transition active:scale-95 disabled:opacity-40"
+          aria-label="Iniciar llamada de voz"
+        >
+          <Phone size={12} /> Llamar
+        </button>
       </div>
 
       {/* messages */}
@@ -128,6 +174,29 @@ export default function GenAIChat() {
         {messages.map((m) => (
           <Msg key={m.id} msg={m} />
         ))}
+
+        {listening && (
+          <div className="flex items-start gap-2 self-start max-w-[80%]">
+            <div className="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] shrink-0" style={{ background: 'linear-gradient(135deg, #6366F1, #A855F7)' }}>✨</div>
+            <div className="px-3.5 py-2 rounded-2xl rounded-bl-md bg-white/10 text-white/80 text-[13px] flex items-center gap-2">
+              <span>Escuchando</span>
+              <span className="flex items-end gap-[2px] h-3">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <span
+                    key={i}
+                    className="w-[2.5px] rounded-full"
+                    style={{
+                      height: '100%',
+                      background: '#F472B6',
+                      transformOrigin: 'bottom',
+                      animation: `pulse 0.6s ease-in-out ${i * 0.09}s infinite alternate`,
+                    }}
+                  />
+                ))}
+              </span>
+            </div>
+          </div>
+        )}
 
         {busy && (
           <div className="flex items-center gap-2 self-start">
@@ -146,7 +215,7 @@ export default function GenAIChat() {
           <button
             key={s}
             onClick={() => setInput(s)}
-            disabled={busy}
+            disabled={busy || listening}
             className="text-[11px] px-2.5 py-1 rounded-full bg-white/8 text-white/70 hover:bg-white/15 transition border border-white/10 disabled:opacity-40"
           >
             {s}
@@ -157,17 +226,43 @@ export default function GenAIChat() {
       {/* input */}
       <form onSubmit={send} className="flex items-center gap-2 px-4 pb-3 shrink-0">
         <input
+          type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Escribe un prompt..."
-          disabled={busy}
-          className="flex-1 px-4 py-2.5 rounded-full text-[13px] outline-none border border-white/15 placeholder:text-gray-500 focus:border-white/30 transition disabled:opacity-50"
-          style={{ color: '#000000', backgroundColor: '#F3F4F6', caretColor: '#6366F1' }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              send(e as any);
+            }
+          }}
+          placeholder={listening ? 'Escuchando...' : 'Escribe un prompt...'}
+          disabled={busy || listening}
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          className="flex-1 min-w-0 px-4 py-2.5 rounded-full text-[13px] outline-none border border-white/15 placeholder:text-gray-500 focus:border-white/30 transition disabled:opacity-50 bg-[#F3F4F6] text-black caret-indigo-600"
         />
+
+        {/* mic button */}
+        <button
+          type="button"
+          onClick={simulateVoice}
+          disabled={busy || listening}
+          className="relative w-[40px] h-[40px] rounded-full flex items-center justify-center text-white transition active:scale-90 disabled:opacity-30 shrink-0"
+          style={{
+            background: listening ? '#EF4444' : 'linear-gradient(135deg, #A855F7, #6D28D9)',
+            animation: listening ? 'mic-pulse 1.4s ease-in-out infinite' : undefined,
+          }}
+          aria-label={listening ? 'Escuchando' : 'Dictar por voz'}
+        >
+          {listening ? <MicOff size={16} /> : <Mic size={16} />}
+        </button>
+
+        {/* send button */}
         <button
           type="submit"
-          disabled={busy || !input.trim()}
-          className="w-[40px] h-[40px] rounded-full flex items-center justify-center text-white transition active:scale-90 disabled:opacity-30"
+          disabled={busy || listening || !input.trim()}
+          className="w-[40px] h-[40px] rounded-full flex items-center justify-center text-white transition active:scale-90 disabled:opacity-30 shrink-0"
           style={{ background: 'linear-gradient(135deg, #6366F1, #A855F7)' }}
           aria-label="Enviar"
         >
@@ -176,10 +271,180 @@ export default function GenAIChat() {
           </svg>
         </button>
       </form>
+
+      <style>{`
+        @keyframes mic-pulse {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.5); }
+          50% { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
+        }
+      `}</style>
     </div>
   );
 }
 
+// ============================================================
+// MODO LLAMADA (tipo Gemini Live / FaceTime con IA)
+// ============================================================
+function CallMode({ onExit }: { onExit: () => void }) {
+  const [elapsed, setElapsed] = useState(0);
+  const [aiState, setAiState] = useState<'listening' | 'thinking' | 'speaking'>('listening');
+  const [muted, setMuted] = useState(false);
+  const [callEnded, setCallEnded] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    timerRef.current = window.setInterval(() => setElapsed((e) => e + 1), 1000);
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, []);
+
+  // Ciclo automático: escucha -> piensa -> habla -> escucha
+  useEffect(() => {
+    if (callEnded) return;
+    const cycle = setInterval(() => {
+      setAiState((s) => {
+        if (s === 'listening') return 'thinking';
+        if (s === 'thinking') return 'speaking';
+        return 'listening';
+      });
+    }, 4000);
+    return () => clearInterval(cycle);
+  }, [callEnded]);
+
+  const fmt = (s: number) => `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`;
+
+  const endCall = () => {
+    setCallEnded(true);
+    if (timerRef.current) clearInterval(timerRef.current);
+    setTimeout(onExit, 800);
+  };
+
+  return (
+    <div
+      className="relative w-full max-w-md mx-auto rounded-2xl overflow-hidden border border-white/10 flex flex-col items-center justify-between"
+      style={{
+        background: 'linear-gradient(160deg, #0a0e1a 0%, #121729 50%, #1a1f35 100%)',
+        height: 480,
+      }}
+    >
+      {/* Header con temporizador */}
+      <div className="w-full flex items-center justify-between px-4 py-3 shrink-0">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+          <span className="text-[11px] text-white/70 font-mono">{fmt(elapsed)}</span>
+        </div>
+        <span className="text-[10px] text-white/40 uppercase tracking-wider">Llamada IA</span>
+        <Volume2 size={14} className="text-white/50" />
+      </div>
+
+      {/* Avatar central */}
+      <div className="flex flex-col items-center gap-4 px-6">
+        <div className="relative">
+          {/* Anillos animados */}
+          <div
+            className="absolute inset-0 rounded-full"
+            style={{
+              background: 'radial-gradient(circle, rgba(168,85,247,0.4), transparent 70%)',
+              animation: aiState === 'speaking' ? 'ring-expand 1.5s ease-out infinite' : 'none',
+            }}
+          />
+          <div
+            className="absolute inset-0 rounded-full"
+            style={{
+              background: 'radial-gradient(circle, rgba(99,102,241,0.3), transparent 70%)',
+              animation: aiState === 'speaking' ? 'ring-expand 1.5s ease-out 0.5s infinite' : 'none',
+            }}
+          />
+          {/* Avatar */}
+          <div
+            className="relative w-32 h-32 rounded-full flex items-center justify-center text-5xl"
+            style={{
+              background: 'linear-gradient(135deg, #6366F1, #A855F7)',
+              boxShadow: '0 0 40px rgba(168,85,247,0.5)',
+              animation: aiState === 'speaking' ? 'breathe 1.2s ease-in-out infinite' : 'none',
+            }}
+          >
+            🤖
+          </div>
+        </div>
+
+        {/* Estado */}
+        <div className="text-center">
+          <div className="text-white text-base font-semibold">Gemini Live</div>
+          <div className="text-[12px] mt-1 flex items-center justify-center gap-1.5">
+            {aiState === 'listening' && <><span className="text-white/60">Te escucho...</span></>}
+            {aiState === 'thinking' && <><span className="text-amber-300">Pensando...</span></>}
+            {aiState === 'speaking' && <><span className="text-emerald-300">Hablando...</span></>}
+          </div>
+        </div>
+
+        {/* Waveform */}
+        <div className="flex items-end justify-center gap-1 h-10 mt-2">
+          {Array.from({ length: 18 }).map((_, i) => (
+            <div
+              key={i}
+              className="w-[3px] rounded-full"
+              style={{
+                background: aiState === 'speaking' ? 'linear-gradient(to top, #A855F7, #6366F1)' : 'rgba(255,255,255,0.2)',
+                animation: aiState === 'speaking' ? `wave-bar 0.8s ease-in-out ${i * 0.05}s infinite alternate` : 'none',
+                height: aiState === 'speaking' ? '100%' : '20%',
+                transformOrigin: 'bottom',
+              }}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Controles */}
+      <div className="w-full px-6 pb-6 flex items-center justify-center gap-6 shrink-0">
+        <button
+          onClick={() => setMuted(!muted)}
+          className="w-12 h-12 rounded-full flex items-center justify-center transition active:scale-90"
+          style={{ background: muted ? '#EF4444' : 'rgba(255,255,255,0.1)' }}
+          aria-label={muted ? 'Activar micrófono' : 'Silenciar micrófono'}
+        >
+          {muted ? <MicOff size={20} className="text-white" /> : <Mic size={20} className="text-white" />}
+        </button>
+
+        <button
+          onClick={endCall}
+          className="w-16 h-16 rounded-full flex items-center justify-center text-white transition active:scale-90 shadow-lg"
+          style={{ background: '#EF4444', boxShadow: '0 0 20px rgba(239,68,68,0.5)' }}
+          aria-label="Colgar"
+        >
+          <PhoneOff size={26} />
+        </button>
+
+        <button
+          className="w-12 h-12 rounded-full flex items-center justify-center bg-white/10 active:scale-90 transition"
+          aria-label="Altavoz"
+        >
+          <Volume2 size={20} className="text-white" />
+        </button>
+      </div>
+
+      <style>{`
+        @keyframes ring-expand {
+          0% { transform: scale(0.8); opacity: 0.8; }
+          100% { transform: scale(1.8); opacity: 0; }
+        }
+        @keyframes breathe {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.06); }
+        }
+        @keyframes wave-bar {
+          0% { transform: scaleY(0.2); }
+          100% { transform: scaleY(1); }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+// ============================================================
+// BURBUJAS Y TARJETAS (sin cambios)
+// ============================================================
 function Msg({ msg }: { msg: ChatMsg }) {
   if (msg.role === 'user') {
     return (
@@ -226,7 +491,6 @@ function GeneratedImage({ data }: { data: string }) {
         </div>
       ) : (
         <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${parsed.colors.join(', ')})` }}>
-          {/* abstract shapes */}
           <div className="absolute top-3 left-4 w-16 h-16 rounded-full opacity-60" style={{ background: parsed.colors[1] }} />
           <div className="absolute bottom-2 right-6 w-24 h-12 rounded-2xl opacity-50" style={{ background: parsed.colors[2] }} />
           <div className="absolute top-8 right-10 w-10 h-10 rounded-full border-2 border-white/40" />
@@ -257,12 +521,7 @@ function SummaryCard({ text }: { text: string }) {
 }
 
 function FileOrganizer({ files }: { files: string[] }) {
-  const categories: Record<string, string[]> = {
-    Documentos: [],
-    Imágenes: [],
-    Audio: [],
-    Video: [],
-  };
+  const categories: Record<string, string[]> = { Documentos: [], Imágenes: [], Audio: [], Video: [] };
   files.forEach((f) => {
     const ext = f.split('.').pop()?.toLowerCase() ?? '';
     if (['pdf', 'txt', 'docx', 'csv'].includes(ext)) categories['Documentos'].push(f);
