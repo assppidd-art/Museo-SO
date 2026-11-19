@@ -191,15 +191,27 @@ export default function VoiceAssistant() {
         )}
       </div>
 
-      {/* input */}
-      <form onSubmit={onSubmit} className="flex items-center gap-2 px-4 pb-3">
+      {/* input — con fixes defensivos para el bug del espacio en PC */}
+      <form onSubmit={onSubmit} noValidate className="flex items-center gap-2 px-4 pb-3">
         <input
+          type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            // Solo prevenir default en Enter para que no haga submit doble.
+            // NO tocar el espacio ni otras teclas.
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              enviarMensaje(input);
+            }
+          }}
           placeholder={listening ? 'Escuchando...' : 'Escribe o usa el micrófono...'}
           disabled={listening || thinking}
-          className="flex-1 px-4 py-2.5 rounded-full text-[13px] outline-none border border-white/15 placeholder:text-gray-500 focus:border-white/30 transition disabled:opacity-50"
-          style={{ color: '#000000', backgroundColor: '#F3F4F6', caretColor: '#A855F7' }}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          className="flex-1 min-w-0 px-4 py-2.5 rounded-full text-[13px] outline-none border border-white/15 placeholder:text-gray-500 focus:border-white/30 transition disabled:opacity-50 bg-[#F3F4F6] text-black caret-purple-600"
         />
 
         {/* mic button */}
@@ -207,7 +219,7 @@ export default function VoiceAssistant() {
           type="button"
           onClick={simularVoz}
           disabled={listening || thinking}
-          className="relative w-[40px] h-[40px] rounded-full flex items-center justify-center text-white transition active:scale-90 disabled:opacity-30"
+          className="relative w-[40px] h-[40px] rounded-full flex items-center justify-center text-white transition active:scale-90 disabled:opacity-30 shrink-0"
           style={{
             background: listening ? 'transparent' : 'linear-gradient(135deg, #A855F7, #6D28D9)',
             animation: listening ? 'mic-pulse 1.4s ease-in-out infinite' : undefined,
@@ -235,7 +247,7 @@ export default function VoiceAssistant() {
         <button
           type="submit"
           disabled={thinking || listening || !input.trim()}
-          className="w-[40px] h-[40px] rounded-full flex items-center justify-center text-white transition active:scale-90 disabled:opacity-30"
+          className="w-[40px] h-[40px] rounded-full flex items-center justify-center text-white transition active:scale-90 disabled:opacity-30 shrink-0"
           style={{ background: 'linear-gradient(135deg, #4993FF, #0A5BD0)' }}
           aria-label="Enviar"
         >
