@@ -65,7 +65,7 @@ export default function Hero() {
             Exposición interactiva · 2026
           </div>
 
-          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.05] tracking-tight text-white">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.05] tracking-tight text-white break-words">
             Museo del
             <br />
             <span className="gradient-text bg-gradient-to-r from-cyan-300 via-emerald-300 to-violet-400">
@@ -73,11 +73,11 @@ export default function Hero() {
             </span>
           </h1>
 
-          <p className="mt-5 text-lg sm:text-xl text-slate-400 max-w-xl">
+          <p className="mt-5 text-base sm:text-lg md:text-xl text-slate-400 max-w-xl">
             Un viaje desde la línea de comandos hasta la inteligencia artificial.
           </p>
 
-          <p className="mt-4 text-base text-slate-400/90 max-w-xl leading-relaxed">
+          <p className="mt-4 text-sm sm:text-base text-slate-400/90 max-w-xl leading-relaxed">
             Bienvenido a un museo digital donde cada sala cuenta una era de la computación.
             Recorre la historia de los sistemas operativos que cambiaron el mundo, desde las
             pantallas verdes de MS-DOS hasta la inteligencia artificial integrada. Entra y viaja
