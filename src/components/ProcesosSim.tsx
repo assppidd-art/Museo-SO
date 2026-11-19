@@ -224,7 +224,7 @@ export default function ProcesosSim() {
     >
       {/* header */}
       <div
-        className="px-4 py-2.5 border-b flex items-center justify-between"
+        className="px-4 py-2 border-b flex items-center justify-between"
         style={{ borderColor: 'rgba(34,211,238,0.2)', background: 'rgba(34,211,238,0.05)' }}
       >
         <div className="flex items-center gap-2">
