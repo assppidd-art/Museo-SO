@@ -35,40 +35,45 @@ export default function IPhoneSim() {
   };
 
   return (
-    <div className="flex flex-col items-center gap-3">
-      <PhoneFrame screen={screen} onHome={goHome}>
-        {screen === 'lock' && <LockScreen onUnlock={() => setScreen('home')} />}
-        {screen === 'home' && (
-          <HomeScreen
-            apps={apps}
-            onOpen={openApp}
-            onDragStart={(i) => setDragId(i)}
-            onDragEnter={(i) => setDragOver(i)}
-            onDragEnd={() => {
-              if (dragId !== null && dragOver !== null) reorder(dragId, dragOver);
-              setDragId(null);
-              setDragOver(null);
-            }}
-            dragOver={dragOver}
-          />
-        )}
-        {screen === 'calculator' && <CalculatorApp onHome={goHome} />}
-        {screen === 'music' && <MusicApp />}
-        {screen === 'notes' && <NotesApp />}
-        {screen === 'clock' && <ClockApp />}
-        {screen === 'weather' && <WeatherApp />}
-        {screen === 'photos' && <PhotosApp />}
-        
-        {screen === 'phone' && <PhoneApp />}
-        {screen === 'mail' && <MailApp />}
-        {screen === 'safari' && <SafariApp />}
-        {screen === 'maps' && <MapsApp />}
-        {screen === 'calendar' && <CalendarApp />}
-        {screen === 'camera' && <CameraApp />}
-        {screen === 'settings' && <SettingsApp />}
-        {screen === 'appstore' && <AppStoreApp />}
-      </PhoneFrame>
-      <p className="text-[11px] text-slate-400">
+    <div className="flex flex-col items-center gap-3 w-full">
+      {/* ✅ NUEVO WRAPPER RESPONSIVE: escala el iPhone si la pantalla es menor a 320px */}
+      <div className="w-full flex justify-center overflow-hidden">
+        <div className="origin-top scale-[0.85] sm:scale-100 -mb-10 sm:mb-0">
+          <PhoneFrame screen={screen} onHome={goHome}>
+            {screen === 'lock' && <LockScreen onUnlock={() => setScreen('home')} />}
+            {screen === 'home' && (
+              <HomeScreen
+                apps={apps}
+                onOpen={openApp}
+                onDragStart={(i) => setDragId(i)}
+                onDragEnter={(i) => setDragOver(i)}
+                onDragEnd={() => {
+                  if (dragId !== null && dragOver !== null) reorder(dragId, dragOver);
+                  setDragId(null);
+                  setDragOver(null);
+                }}
+                dragOver={dragOver}
+              />
+            )}
+            {screen === 'calculator' && <CalculatorApp onHome={goHome} />}
+            {screen === 'music' && <MusicApp />}
+            {screen === 'notes' && <NotesApp />}
+            {screen === 'clock' && <ClockApp />}
+            {screen === 'weather' && <WeatherApp />}
+            {screen === 'photos' && <PhotosApp />}
+            
+            {screen === 'phone' && <PhoneApp />}
+            {screen === 'mail' && <MailApp />}
+            {screen === 'safari' && <SafariApp />}
+            {screen === 'maps' && <MapsApp />}
+            {screen === 'calendar' && <CalendarApp />}
+            {screen === 'camera' && <CameraApp />}
+            {screen === 'settings' && <SettingsApp />}
+            {screen === 'appstore' && <AppStoreApp />}
+          </PhoneFrame>
+        </div>
+      </div>
+      <p className="text-[11px] text-slate-400 text-center px-2">
         Arrastra para desbloquear · mantén y arrastra un icono para reordenar
       </p>
     </div>
@@ -194,7 +199,6 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   );
 }
 
-// ✅ FIX #1: eliminadas las 2 entradas vacías de 'calculator' (código muerto)
 const DEFAULT_APPS: AppIcon[] = [
   { id: 'phone', label: 'Teléfono', icon: '📞' },
   { id: 'mail', label: 'Correo', icon: '✉️' },
@@ -567,7 +571,6 @@ function PhoneApp() {
       audio.volume = 0.2;
       ringAudioRef.current = audio;
 
-      // ✅ FIX #3: eliminado el setTimeout de 500ms que hacía sonar doble el timbre
       const playRing = () => {
         if (!ringAudioRef.current) return;
         ringAudioRef.current.currentTime = 0;
@@ -1127,7 +1130,6 @@ function MusicApp() {
     { title: 'Obsessica', artist: 'Malcolm Todd', file: '/xp-musica4.mpeg', duration: 210 },
   ];
 
-  // ✅ FIX #2: separado en 2 efectos — carga la pista al cambiar track
   useEffect(() => {
     if (audioRef.current) audioRef.current.pause();
     audioRef.current = new Audio(tracks[track].file);
@@ -1135,7 +1137,6 @@ function MusicApp() {
     return () => { audioRef.current?.pause(); };
   }, [track]);
 
-  // ✅ FIX #2: efecto separado para reaccionar a 'playing' (pausar/reanudar correctamente)
   useEffect(() => {
     if (!audioRef.current) return;
     if (playing) audioRef.current.play().catch((e) => console.log('Audio bloqueado', e));
