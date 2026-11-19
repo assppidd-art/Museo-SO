@@ -15,7 +15,7 @@ type GameState = 'idle' | 'cinematic-intro' | 'cinematic-level' | 'cinematic-bos
 interface LevelDef {
   id: number; name: string; era: string; learn: string;
   bgColor: string; gridColor: string; worldWidth: number; groundY: number;
-  playerColor: string; // ← NUEVO: color del jugador según era
+  playerColor: string;
   platforms: Platform[]; enemies: Enemy[]; hasBoss: boolean;
   cinematicData: { year: string; fact: string; };
 }
@@ -43,7 +43,7 @@ const createLevels = (): LevelDef[] => [
     id: 2, name: 'LA REVOLUCIÓN', era: '1984 · NACEN LAS GUI',
     learn: 'El SO puede enviar señales (SIGKILL) para terminar procesos maliciosos.',
     bgColor: '#0a0a14', gridColor: 'rgba(192, 192, 192, 0.08)',
-    playerColor: '#E0E0E0', 
+    playerColor: '#E0E0E0',
     worldWidth: 2400, groundY: 340,
     platforms: [
       { x: 0, y: 340, w: 2400, h: 60 }, { x: 400, y: 240, w: 140, h: 20 },
@@ -62,7 +62,7 @@ const createLevels = (): LevelDef[] => [
     id: 3, name: 'EL IMPERIO', era: '1995 · WINDOWS 95',
     learn: 'El Garbage Collector limpia archivos basura que caen del sistema.',
     bgColor: '#060b16', gridColor: 'rgba(34, 197, 94, 0.08)',
-    playerColor: '#FFA500', 
+    playerColor: '#FFA500',
     worldWidth: 2400, groundY: 340,
     platforms: [{ x: 0, y: 340, w: 2400, h: 60 }],
     enemies: [
@@ -281,7 +281,6 @@ export default function KernelQuest() {
 
   const requestRef = useRef<number>();
 
-  // Cargar Récord
   useEffect(() => {
     const saved = localStorage.getItem('kq_highscore');
     if (saved) setHighScore(parseInt(saved));
@@ -318,7 +317,6 @@ export default function KernelQuest() {
       onGround: false, health: 3, invuln: 0, facingRight: true, shootCd: 0
     };
     
-    // Generar Monedas
     if (!lvl.hasBoss) {
       for (let i = 0; i < 8; i++) {
         e.coins.push({ id: e.coinId++, x: 300 + i * 250 + Math.random() * 50, y: 200 + Math.random() * 100, collected: false });
@@ -338,9 +336,24 @@ export default function KernelQuest() {
     setGameState('playing');
   };
 
-  // CONTROLES (Incluye pausa con P)
+  // ============================================================
+  // ✅ FIX BUG ESPACIO — CONTROLES (SOLO ACTIVOS DURANTE EL JUEGO)
+  // ============================================================
   useEffect(() => {
     const down = (ev: KeyboardEvent) => {
+      // ✅ FIX 1: Si el juego NO está activo, no hacemos NADA.
+      //    Esto evita que el listener global bloquee el espacio en el resto de la página.
+      if (gameState !== 'playing' && gameState !== 'paused') return;
+
+      // ✅ FIX 2: Si el foco está en un input, textarea o contenteditable,
+      //    ignoramos la tecla. Así el usuario puede escribir libremente en
+      //    el asistente de voz, el chat de IA, la terminal DOS, etc.
+      const target = ev.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable) return;
+      }
+
       engine.current.keys[ev.key.toLowerCase()] = true;
       if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(ev.key.toLowerCase())) ev.preventDefault();
       
@@ -355,7 +368,9 @@ export default function KernelQuest() {
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
   }, [gameState]);
 
+  // ============================================================
   // BUCLE PRINCIPAL
+  // ============================================================
   useEffect(() => {
     if (gameState !== 'playing') return;
     const canvas = canvasRef.current;
@@ -386,13 +401,13 @@ export default function KernelQuest() {
       if (keys[' '] && p.onGround) { 
         p.vy = JUMP_FORCE; 
         p.onGround = false; 
-        playSound('select', 0.2); // SONIDO SALTO
+        playSound('select', 0.2);
         if (tutorialStep === 1) setTutorialStep(2);
       }
 
       if ((keys['x'] || keys['j']) && p.shootCd <= 0) {
         p.shootCd = 0.25;
-        playSound('select', 0.15); // SONIDO DISPARO
+        playSound('select', 0.15);
         e.projectiles.push({
           x: p.x + p.w / 2 + (p.facingRight ? 20 : -20), y: p.y + p.h / 2,
           vx: p.facingRight ? 600 : -600, vy: 0, life: 1.5, friendly: true
@@ -400,7 +415,6 @@ export default function KernelQuest() {
         if (tutorialStep === 2) setTutorialStep(3);
       }
 
-      // Tutorial
       if (currentLevelIdx === 0) {
         if (tutorialStep === 0 && (keys['arrowleft'] || keys['arrowright'] || keys['a'] || keys['d'])) setTutorialStep(1);
       }
@@ -422,15 +436,14 @@ export default function KernelQuest() {
         }
       }
 
-      // Caer al vacío
       if (p.y > H + 100) {
         p.health -= 1; setHp(p.health);
-        playSound('error', 0.5); // SONIDO DAÑO
+        playSound('error', 0.5);
         setShake(true); setTimeout(() => setShake(false), 300);
         if (p.health <= 0) { 
           e.running = false; 
           setGameState('gameover'); 
-          playSound('bsod_crash', 0.7); // SONIDO MUERTE
+          playSound('bsod_crash', 0.7);
           if (score > highScore) { localStorage.setItem('kq_highscore', score.toString()); setHighScore(score); }
           return; 
         }
@@ -440,11 +453,9 @@ export default function KernelQuest() {
       if (p.x < 0) p.x = 0;
       if (p.x > e.worldWidth - p.w) p.x = e.worldWidth - p.w;
 
-      // Cámara
       const targetCam = Math.max(0, Math.min(e.worldWidth - W, p.x - W / 3));
       e.cameraX += (targetCam - e.cameraX) * 8 * dt;
 
-      // Monedas
       for (let i = e.coins.length - 1; i >= 0; i--) {
         const coin = e.coins[i];
         if (coin.collected) { e.coins.splice(i, 1); continue; }
@@ -454,7 +465,7 @@ export default function KernelQuest() {
           setCoinsCollected(c => c + 1);
           e.collectedThisLevel++;
           spawnParticles(coin.x, coin.y, '#fbbf24', 5);
-          playSound('coin', 0.2); // SONIDO MONEDA
+          playSound('coin', 0.2);
           if (e.collectedThisLevel % 20 === 0) {
             p.health = Math.min(3, p.health + 1);
             setHp(p.health);
@@ -462,7 +473,6 @@ export default function KernelQuest() {
         }
       }
 
-      // Proyectiles
       for (let i = e.projectiles.length - 1; i >= 0; i--) {
         const proj = e.projectiles[i];
         proj.x += proj.vx * dt; proj.y += proj.vy * dt; proj.life -= dt;
@@ -487,7 +497,6 @@ export default function KernelQuest() {
         }
       }
 
-      // Enemigos
       for (let i = e.enemies.length - 1; i >= 0; i--) {
         const en = e.enemies[i];
         if (en.type === 'virus' || en.type === 'bouncer') {
@@ -524,63 +533,58 @@ export default function KernelQuest() {
 
         if (p.x < en.x + en.w && p.x + p.w > en.x && p.y < en.y + en.h && p.y + p.h > en.y && p.invuln <= 0) {
           p.health -= 1; setHp(p.health); p.invuln = 1.5; p.vy = -400;
-          playSound('error', 0.5); // SONIDO DAÑO
+          playSound('error', 0.5);
           setShake(true); setTimeout(() => setShake(false), 300);
           spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#ef4444', 20);
           if (en.type !== 'boss') e.enemies.splice(i, 1);
           if (p.health <= 0) { 
             e.running = false; 
             setGameState('gameover'); 
-            playSound('bsod_crash', 0.7); // SONIDO MUERTE
+            playSound('bsod_crash', 0.7);
             if (score > highScore) { localStorage.setItem('kq_highscore', score.toString()); setHighScore(score); }
             return; 
           }
         }
       }
 
-      // Colisión con proyectiles enemigos
       for (let i = e.projectiles.length - 1; i >= 0; i--) {
         const proj = e.projectiles[i];
         if (proj.friendly) continue;
         if (proj.x > p.x && proj.x < p.x + p.w && proj.y > p.y && proj.y < p.y + p.h && p.invuln <= 0) {
           p.health -= 1; setHp(p.health); p.invuln = 1.5;
           e.projectiles.splice(i, 1);
-          playSound('error', 0.5); // SONIDO DAÑO
+          playSound('error', 0.5);
           setShake(true); setTimeout(() => setShake(false), 300);
           spawnParticles(proj.x, proj.y, '#ef4444', 15);
           if (p.health <= 0) { 
             e.running = false; 
             setGameState('gameover'); 
-            playSound('bsod_crash', 0.7); // SONIDO MUERTE
+            playSound('bsod_crash', 0.7);
             if (score > highScore) { localStorage.setItem('kq_highscore', score.toString()); setHighScore(score); }
             return; 
           }
         }
       }
 
-      // Partículas
       for (let i = e.particles.length - 1; i >= 0; i--) {
         const part = e.particles[i];
         part.x += part.vx * dt; part.y += part.vy * dt; part.vy += 400 * dt; part.life -= dt;
         if (part.life <= 0) e.particles.splice(i, 1);
       }
 
-      // Nivel completado
       if (!lvl.hasBoss && p.x > e.levelFlagX && !e.levelReached) {
         e.levelReached = true; e.running = false;
-        playSound('victory', 0.6); // SONIDO NIVEL COMPLETADO
+        playSound('victory', 0.6);
         setGameState('levelComplete'); 
         if (score > highScore) { localStorage.setItem('kq_highscore', score.toString()); setHighScore(score); }
         return;
       }
 
-      // Boss derrotado
       if (lvl.hasBoss) {
         const bossAlive = e.enemies.some(en => en.type === 'boss');
         if (!bossAlive) { e.running = false; setGameState('cinematic-ending'); return; }
       }
 
-      // DIBUJAR
       ctx.fillStyle = e.bgColor;
       ctx.fillRect(0, 0, W, H);
 
@@ -593,7 +597,6 @@ export default function KernelQuest() {
       ctx.save();
       ctx.translate(-e.cameraX, 0);
 
-      // Monedas
       for (const coin of e.coins) {
         if (coin.collected) continue;
         ctx.fillStyle = '#fbbf24';
@@ -682,26 +685,24 @@ export default function KernelQuest() {
       }
 
       if (p.invuln <= 0 || Math.floor(time / 100) % 2 === 0) {
-  ctx.shadowBlur = 20; ctx.shadowColor = lvl.playerColor; // ← CAMBIO
-  ctx.fillStyle = lvl.playerColor; // ← CAMBIO
-  ctx.fillRect(p.x, p.y, p.w, p.h);
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#000';
-  const eyeX = p.facingRight ? p.x + p.w - 10 : p.x + 6;
-  ctx.fillRect(eyeX, p.y + 10, 4, 4);
-  ctx.fillRect(eyeX + 6, p.y + 10, 4, 4);
-}
+        ctx.shadowBlur = 20; ctx.shadowColor = lvl.playerColor;
+        ctx.fillStyle = lvl.playerColor;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#000';
+        const eyeX = p.facingRight ? p.x + p.w - 10 : p.x + 6;
+        ctx.fillRect(eyeX, p.y + 10, 4, 4);
+        ctx.fillRect(eyeX + 6, p.y + 10, 4, 4);
+      }
 
       ctx.restore();
 
-      // HUD
-ctx.font = 'bold 14px monospace';
-ctx.fillStyle = lvl.playerColor; ctx.textAlign = 'left'; // ← CAMBIO
-ctx.fillText(`NIVEL ${currentLevelIdx + 1}/5`, 15, 25);
-ctx.fillStyle = '#fbbf24';
-ctx.fillText(`SCORE ${score}`, 15, 45);
+      ctx.font = 'bold 14px monospace';
+      ctx.fillStyle = lvl.playerColor; ctx.textAlign = 'left';
+      ctx.fillText(`NIVEL ${currentLevelIdx + 1}/5`, 15, 25);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(`SCORE ${score}`, 15, 45);
 
-      // TUTORIAL (Solo en nivel 1)
       if (currentLevelIdx === 0 && tutorialStep < 3) {
         ctx.fillStyle = 'rgba(0,0,0,0.7)';
         ctx.fillRect(W / 2 - 200, H - 60, 400, 40);
@@ -785,7 +786,7 @@ ctx.fillText(`SCORE ${score}`, 15, 45);
         </div>
 
         {/* ÁREA DEL JUEGO (CANVAS) */}
-               <div className={`relative w-full max-w-[900px] rounded-2xl border-2 overflow-hidden transition-colors duration-500 ${
+        <div className={`relative w-full max-w-[900px] rounded-2xl border-2 overflow-hidden transition-colors duration-500 ${
           gameState === 'playing' ? 'border-cyan-500/50 shadow-[0_0_40px_rgba(34,211,238,0.2)]' : 'border-slate-700'
         }`}
         style={{ aspectRatio: '900 / 400' }}
