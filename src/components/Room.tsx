@@ -41,11 +41,11 @@ export default function Room({ room, index }: { room: RoomType; index: number })
   };
 
   // Renderizado del simulador
-  const renderSimulator = () => {
-    if (room.id === 'texto') return <DosTerminal />;
-    if (room.id === 'gui') return <MacDesktop />;
-    if (room.id === 'win95') return <Win95Desktop />;
-    if (room.id === 'xp') return <XpDesktop />;
+    const renderSimulator = () => {
+    if (room.id === 'texto') return <RotateDeviceOverlay systemName="MS-DOS"><DosTerminal /></RotateDeviceOverlay>;
+    if (room.id === 'gui') return <RotateDeviceOverlay systemName="Macintosh 1984"><MacDesktop /></RotateDeviceOverlay>;
+    if (room.id === 'win95') return <RotateDeviceOverlay systemName="Windows 95"><Win95Desktop /></RotateDeviceOverlay>;
+    if (room.id === 'xp') return <RotateDeviceOverlay systemName="Windows XP"><XpDesktop /></RotateDeviceOverlay>;
     if (room.id === 'movil') return <IPhoneSim />;
     if (room.id === 'asistente') return <VoiceAssistant />;
     if (room.id === 'generativa') return <GenAIChat />;
