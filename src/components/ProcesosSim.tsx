@@ -388,7 +388,7 @@ export default function ProcesosSim() {
       </div>
 
       {/* actions */}
-      <div className="px-4 py-3 flex items-center gap-2">
+      <div className="px-4 py-2 flex items-center gap-2">
         <button
           onClick={run}
           disabled={procs.length === 0}
