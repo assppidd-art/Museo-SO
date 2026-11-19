@@ -785,11 +785,13 @@ ctx.fillText(`SCORE ${score}`, 15, 45);
         </div>
 
         {/* ÁREA DEL JUEGO (CANVAS) */}
-        <div className={`relative rounded-2xl border-2 overflow-hidden transition-colors duration-500 ${
+               <div className={`relative w-full max-w-[900px] rounded-2xl border-2 overflow-hidden transition-colors duration-500 ${
           gameState === 'playing' ? 'border-cyan-500/50 shadow-[0_0_40px_rgba(34,211,238,0.2)]' : 'border-slate-700'
-        }`}>
+        }`}
+        style={{ aspectRatio: '900 / 400' }}
+        >
           
-          <canvas ref={canvasRef} width={900} height={400} className="block w-full max-w-[900px]" style={{ imageRendering: 'pixelated' }} />
+          <canvas ref={canvasRef} width={900} height={400} className="block w-full h-full" style={{ imageRendering: 'pixelated' }} />
 
           {/* ============ CINEMÁTICAS ============ */}
           {gameState === 'cinematic-intro' && <Cinematic type="intro" levelIdx={0} onSkip={handleSkipIntro} onContinue={handleIntroContinue} />}
