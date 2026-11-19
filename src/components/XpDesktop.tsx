@@ -64,7 +64,7 @@ export default function XpDesktop() {
     wSeq += 1;
     zTop += 1;
     const meta = APP_META[appId];
-        const off = (wSeq % 4) * 16;
+    const off = (wSeq % 4) * 16;
     setWindows((prev) => [...prev, {
       id: `w${wSeq}`, appId, title: meta.title,
       x: 60 + off, y: 10 + off, w: meta.w, h: meta.h, z: zTop, minimized: false,
