@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 
 interface Line {
+  id: string;
   kind: 'input' | 'output';
   text: string;
 }
@@ -39,6 +40,8 @@ const HELP_TEXT = [
   '  EXIT     Intenta salir al entorno grafico',
 ];
 
+let msgId = 0;
+
 function formatEntry(e: DirEntry): string {
   const name = e.isDir ? e.name.padEnd(8) : e.name.padEnd(8);
   const ext = e.ext ? e.ext.padEnd(3) : '   ';
@@ -49,9 +52,9 @@ function formatEntry(e: DirEntry): string {
 export default function DosTerminal() {
   const [cwd, setCwd] = useState<string>('C:\\');
   const [history, setHistory] = useState<Line[]>([
-    { kind: 'output', text: 'Microsoft(R) MS-DOS(R)  Version 3.30' },
-    { kind: 'output', text: '(C)Copyright Microsoft Corp 1981-1987' },
-    { kind: 'output', text: '' },
+    { id: `init-${msgId++}`, kind: 'output', text: 'Microsoft(R) MS-DOS(R)  Version 3.30' },
+    { id: `init-${msgId++}`, kind: 'output', text: '(C)Copyright Microsoft Corp 1981-1987' },
+    { id: `init-${msgId++}`, kind: 'output', text: '' },
   ]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -60,13 +63,15 @@ export default function DosTerminal() {
 
   const prompt = `${cwd}>`;
 
-  // ✅ FUNCIÓN CORREGIDA: Escribe línea por línea correctamente
+  // ✅ FUNCIÓN REESCRITA CON IDs ÚNICOS
   const pushTyped = useCallback((lines: string[]) => {
     setBusy(true);
     let lineIdx = 0;
     let charIdx = 0;
+    let currentLineId = '';
 
     const timer = setInterval(() => {
+      // Terminamos todas las líneas
       if (lineIdx >= lines.length) {
         clearInterval(timer);
         setBusy(false);
@@ -74,30 +79,35 @@ export default function DosTerminal() {
       }
 
       const fullLine = lines[lineIdx];
+
+      // Al iniciar una línea nueva, creamos su ID
+      if (charIdx === 0) {
+        currentLineId = `line-${msgId++}`;
+      }
+
       charIdx++;
+      const revealed = fullLine.slice(0, charIdx);
 
       setHistory((prev) => {
         const next = [...prev];
-        const isFirstChar = charIdx === 1;
+        const existingIdx = next.findIndex((l) => l.id === currentLineId);
 
-        if (isFirstChar) {
-          // Primera letra de una nueva línea: la agregamos
-          next.push({ kind: 'output', text: fullLine.slice(0, charIdx) });
+        if (existingIdx === -1) {
+          // Es la primera vez que se dibuja esta línea, la agregamos
+          next.push({ id: currentLineId, kind: 'output', text: revealed });
         } else {
-          // Actualizamos la última línea con más caracteres
-          if (next.length > 0) {
-            next[next.length - 1] = { kind: 'output', text: fullLine.slice(0, charIdx) };
-          }
+          // La línea ya existe, solo actualizamos su texto
+          next[existingIdx] = { id: currentLineId, kind: 'output', text: revealed };
         }
         return next;
       });
 
-      // Si terminamos la línea actual, saltamos a la siguiente
+      // Si la línea se completó, pasamos a la siguiente
       if (charIdx >= fullLine.length) {
         lineIdx++;
         charIdx = 0;
       }
-    }, 30); // 30ms es más rápido que 50ms para que no se sienta lento
+    }, 30);
 
     return timer;
   }, []);
@@ -110,7 +120,7 @@ export default function DosTerminal() {
   const runCommand = useCallback(
     (raw: string) => {
       const cmdLine = raw.trim();
-      const echoed: Line = { kind: 'input', text: `${prompt} ${cmdLine}` };
+      const echoed: Line = { id: `input-${msgId++}`, kind: 'input', text: `${prompt} ${cmdLine}` };
       setHistory((prev) => [...prev, echoed]);
 
       if (cmdLine === '') return;
@@ -212,20 +222,11 @@ export default function DosTerminal() {
         className="relative h-[380px] sm:h-[420px] overflow-y-auto p-4 text-[14px] sm:text-[15px] leading-[1.6] text-[#33FF33]"
         style={{ textShadow: '0 0 6px rgba(51,255,51,0.55)' }}
       >
-        {history.map((line, i) => {
-          if (line.kind === 'input') {
-            return (
-              <div key={i} className="whitespace-pre-wrap break-words">
-                <span className="text-[#33FF33]">{line.text}</span>
-              </div>
-            );
-          }
-          return (
-            <div key={i} className="whitespace-pre-wrap break-words">
-              {line.text || '\u00A0'}
-            </div>
-          );
-        })}
+        {history.map((line) => (
+          <div key={line.id} className="whitespace-pre-wrap break-words">
+            {line.text || '\u00A0'}
+          </div>
+        ))}
 
         <div className="flex items-center whitespace-pre-wrap">
           <span>{prompt}&nbsp;</span>
