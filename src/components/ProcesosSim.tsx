@@ -413,7 +413,7 @@ export default function ProcesosSim() {
 
       {/* results */}
       {result && (
-        <div className="px-4 pb-4 space-y-4">
+       <div className="px-4 pb-3 space-y-3">
           {/* Gantt */}
           <div>
             <div className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-2">
