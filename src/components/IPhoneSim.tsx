@@ -36,7 +36,7 @@ export default function IPhoneSim() {
 
   return (
     <div className="flex flex-col items-center gap-3 w-full">
-      {/* ✅ NUEVO WRAPPER RESPONSIVE: escala el iPhone si la pantalla es menor a 320px */}
+      {/* Wrapper responsive: escala el iPhone si la pantalla es menor a 320px */}
       <div className="w-full flex justify-center overflow-hidden">
         <div className="origin-top scale-[0.85] sm:scale-100 -mb-10 sm:mb-0">
           <PhoneFrame screen={screen} onHome={goHome}>
@@ -122,27 +122,56 @@ function PhoneFrame({
   );
 }
 
+// ✅ LOCKSCREEN CORREGIDO PARA MÓVIL TÁCTIL
 function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const [pos, setPos] = useState(0);
   const startX = useRef<number | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
   const maxSlide = 180;
 
-  const onDown = (e: React.PointerEvent) => {
-    startX.current = e.clientX;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  };
-  const onMove = (e: React.PointerEvent) => {
-    if (startX.current === null) return;
-    const delta = e.clientX - startX.current;
-    setPos(Math.max(0, Math.min(maxSlide, delta)));
-  };
-  const onUp = () => {
-    if (pos > maxSlide * 0.6) {
-      onUnlock();
-    }
-    setPos(0);
-    startX.current = null;
+  // Listeners globales para capturar el gesto aunque el dedo salga del botón
+  useEffect(() => {
+    const handleMove = (clientX: number) => {
+      if (startX.current === null) return;
+      const delta = clientX - startX.current;
+      setPos(Math.max(0, Math.min(maxSlide, delta)));
+    };
+
+    const handleUp = () => {
+      if (startX.current === null) return;
+      setPos((currentPos) => {
+        if (currentPos > maxSlide * 0.6) {
+          onUnlock();
+        }
+        return 0;
+      });
+      startX.current = null;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (startX.current === null) return;
+      e.preventDefault();
+      handleMove(e.touches[0].clientX);
+    };
+
+    const onTouchEnd = () => handleUp();
+    const onMouseMove = (e: MouseEvent) => handleMove(e.clientX);
+    const onMouseUp = () => handleUp();
+
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd);
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+
+    return () => {
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+  }, [onUnlock]);
+
+  const onStart = (clientX: number) => {
+    startX.current = clientX;
   };
 
   const time = new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
@@ -150,10 +179,10 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
 
   return (
     <div
-      ref={containerRef}
       className="absolute inset-0 flex flex-col items-center justify-between py-12"
       style={{
         background: 'linear-gradient(to bottom, #1a3a5c 0%, #2d5a8e 30%, #4a8bc2 60%, #7bb8e0 100%)',
+        touchAction: 'none',
       }}
     >
       <div className="flex flex-col items-center mt-6">
@@ -175,16 +204,24 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
         >
           <div
             className="absolute top-0 bottom-0 flex items-center"
-            style={{ left: `${pos}px`, transition: startX.current === null ? 'left 0.3s ease' : 'none' }}
+            style={{
+              left: `${pos}px`,
+              transition: startX.current === null ? 'left 0.3s ease' : 'none',
+            }}
           >
             <div
-              onPointerDown={onDown}
-              onPointerMove={onMove}
-              onPointerUp={onUp}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                (e.target as HTMLElement).setPointerCapture(e.pointerId);
+                onStart(e.clientX);
+              }}
+              onMouseDown={(e) => { e.stopPropagation(); onStart(e.clientX); }}
+              onTouchStart={(e) => { e.stopPropagation(); onStart(e.touches[0].clientX); }}
               className="w-[44px] h-[44px] rounded-full ml-[2px] flex items-center justify-center cursor-grab active:cursor-grabbing"
               style={{
                 background: 'linear-gradient(to bottom, #f5f5f5, #c0c0c0)',
                 boxShadow: '0 2px 4px rgba(0,0,0,0.3), inset 0 1px 1px rgba(255,255,255,0.8)',
+                touchAction: 'none',
               }}
             >
               <span className="text-slate-600 text-[18px]">→</span>
