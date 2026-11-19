@@ -124,7 +124,7 @@ export default function XpDesktop() {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerDown={() => setStartOpen(false)}
-      className="relative w-full h-[450px] overflow-hidden select-none"
+            className="relative w-full h-[480px] overflow-hidden select-none"
       style={{ fontFamily: 'Tahoma, "Segoe UI", Verdana, sans-serif' }}
     >
       <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, #4A90D9 0%, #6BB6F0 45%, #8FD0A0 55%, #5BA84A 75%, #3D8B33 100%)' }} />
