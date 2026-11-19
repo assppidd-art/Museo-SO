@@ -1,5 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
-import { Plus, Trash2, ArrowLeft, RefreshCw, CloudOff, X, Phone, Mail, Compass, Map as MapIcon, Calendar as CalendarIcon, Camera, Settings, ShoppingBag, Search, Wifi, Bluetooth, Sun, Zap, PhoneCall, PhoneOff } from 'lucide-react';
+import { Plus, Trash2, ArrowLeft, RefreshCw, CloudOff, X, Phone, Mail, Compass, Map as MapIcon, Calendar as CalendarIcon, Camera, Settings, ShoppingBag, Search, Wifi, Bluetooth, Sun, Zap, PhoneCall, PhoneOff, Download, Share2 } from 'lucide-react';
 
 type Screen = 'lock' | 'home' | 'calculator' | 'music' | 'notes' | 'clock' | 'maps' | 'photos' | 'settings' | 'weather' | 'phone' | 'mail' | 'safari' | 'calendar' | 'camera' | 'appstore';
 
@@ -128,7 +128,6 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const startX = useRef<number | null>(null);
   const maxSlide = 180;
 
-  // Listeners globales para capturar el gesto aunque el dedo salga del botón
   useEffect(() => {
     const handleMove = (clientX: number) => {
       if (startX.current === null) return;
@@ -503,6 +502,14 @@ function NotesApp() {
 
 function PhotosApp() {
   const [selected, setSelected] = useState<number | null>(null);
+  const [userPhotos, setUserPhotos] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('iphone_user_photos');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const photos = [
     { bg: 'linear-gradient(135deg, #f6d365, #fda085)', icon: '🏖️' },
@@ -522,6 +529,28 @@ function PhotosApp() {
         <>
           <div className="px-4 py-2 border-b border-white/10 text-white text-[16px] font-semibold mb-2">Álbumes Recientes</div>
           <div className="flex-1 overflow-y-auto px-1 pb-[50px]">
+            {/* Fotos tomadas por el usuario (primero) */}
+            {userPhotos.length > 0 && (
+              <>
+                <div className="px-3 py-1 text-[10px] uppercase tracking-wider text-white/50 font-semibold">
+                  📸 Mis fotos ({userPhotos.length})
+                </div>
+                <div className="grid grid-cols-3 gap-1 mb-2">
+                  {userPhotos.map((url, i) => (
+                    <div 
+                      key={`user-${i}`}
+                      className="aspect-square rounded-sm overflow-hidden cursor-pointer active:opacity-70 transition bg-gray-800"
+                    >
+                      <img src={url} alt={`Foto ${i + 1}`} className="w-full h-full object-cover" />
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+            {/* Fotos de ejemplo */}
+            <div className="px-3 py-1 text-[10px] uppercase tracking-wider text-white/50 font-semibold">
+              Álbumes de ejemplo
+            </div>
             <div className="grid grid-cols-3 gap-1">
               {photos.map((p, i) => (
                 <div 
@@ -855,47 +884,161 @@ function CalendarApp() {
   );
 }
 
+// ============================================================
+// ✅ CÁMARA HÍBRIDA: REAL + FALLBACK SIMULADO
+// ============================================================
 function CameraApp() {
+  const inputRef = useRef<HTMLInputElement>(null);
   const [flash, setFlash] = useState(false);
   const [captured, setCaptured] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  const takePhoto = () => {
+  // Fallback: si la cámara real falla, simulamos la foto
+  const simularFoto = () => {
     setFlash(true);
     setTimeout(() => {
       setFlash(false);
       setCaptured(true);
-      setTimeout(() => setCaptured(false), 1500);
+      setStatusMsg('📸 Foto simulada');
+      setTimeout(() => {
+        setCaptured(false);
+        setStatusMsg(null);
+      }, 1500);
     }, 200);
+  };
+
+  const handleCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Mostrar preview de la foto real
+    const url = URL.createObjectURL(file);
+    setPhotoUrl(url);
+
+    // Intentar guardar en galería usando navigator.share
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: 'Foto del simulador',
+        });
+        // El usuario eligió "Guardar imagen" en el panel del sistema
+        setCaptured(true);
+        setStatusMsg('📸 Foto guardada en galería');
+        setTimeout(() => {
+          setCaptured(false);
+          setStatusMsg(null);
+        }, 1500);
+      } else {
+        // Fallback: descargar (en iOS va a Archivos, no a galería)
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `foto-${Date.now()}.jpg`;
+        a.click();
+        setCaptured(true);
+        setStatusMsg('📸 Foto descargada');
+        setTimeout(() => {
+          setCaptured(false);
+          setStatusMsg(null);
+        }, 1500);
+      }
+    } catch (err) {
+      // El usuario canceló el panel de compartir — no hacer nada
+    }
+
+    // Guardar en la galería interna del simulador (localStorage)
+    try {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const base64 = reader.result as string;
+        const existing = JSON.parse(localStorage.getItem('iphone_user_photos') || '[]');
+        existing.push(base64);
+        // Limitar a 20 fotos para no reventar localStorage
+        const limited = existing.slice(-20);
+        localStorage.setItem('iphone_user_photos', JSON.stringify(limited));
+      };
+      reader.readAsDataURL(file);
+    } catch {}
+
+    // Limpiar el input para permitir tomar otra foto
+    e.target.value = '';
+  };
+
+  const takePhoto = () => {
+    // Si el navegador soporta cámara, abrir cámara nativa
+    if (inputRef.current) {
+      try {
+        inputRef.current.click();
+      } catch {
+        simularFoto();
+      }
+    } else {
+      simularFoto();
+    }
   };
 
   return (
     <div className="absolute inset-0 bg-black pt-[30px] flex flex-col">
       {flash && <div className="absolute inset-0 bg-white z-50 pointer-events-none" />}
-      
+
+      {/* Input oculto para activar cámara nativa del celular */}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleCapture}
+        style={{ display: 'none' }}
+      />
+
+      {/* Viewfinder / Preview */}
       <div className="flex-1 m-4 rounded-lg overflow-hidden relative border border-gray-800 bg-[#1a1a1a]">
-        <div className="absolute inset-0 flex items-center justify-center text-gray-700">
-          <Camera size={80} />
-        </div>
-        
+        {photoUrl ? (
+          <img src={photoUrl} alt="Foto capturada" className="w-full h-full object-cover" />
+        ) : (
+          <>
+            <div className="absolute inset-0 flex items-center justify-center text-gray-700">
+              <Camera size={80} />
+            </div>
+            <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-30 pointer-events-none">
+              {Array.from({ length: 9 }).map((_, i) => <div key={i} className="border border-white/50" />)}
+            </div>
+          </>
+        )}
+
         {captured && (
           <div className="absolute inset-0 bg-green-500/20 flex items-center justify-center z-40">
             <span className="text-white font-bold text-xl drop-shadow-md">¡Foto guardada!</span>
           </div>
         )}
-        
-        <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-30 pointer-events-none">
-          {Array.from({ length: 9 }).map((_, i) => <div key={i} className="border border-white/50" />)}
-        </div>
+
+        {statusMsg && (
+          <div className="absolute bottom-3 left-3 right-3 bg-black/70 text-white text-[11px] text-center py-1.5 rounded-md z-40">
+            {statusMsg}
+          </div>
+        )}
       </div>
-      
+
+      {/* Controles */}
       <div className="h-[120px] bg-black flex items-center justify-around px-6 pb-8">
         <div className="w-10 h-10 rounded bg-gradient-to-br from-gray-700 to-gray-900 border border-gray-600" />
-        <button onClick={takePhoto} className="w-[70px] h-[70px] rounded-full border-4 border-white flex items-center justify-center active:scale-90 transition">
+        <button 
+          onClick={takePhoto} 
+          className="w-[70px] h-[70px] rounded-full border-4 border-white flex items-center justify-center active:scale-90 transition"
+        >
           <div className="w-[56px] h-[56px] rounded-full bg-white" />
         </button>
-        <div className="w-10 h-10 rounded-full bg-gray-800 border border-gray-600 flex items-center justify-center text-white text-[10px]">
+        <button
+          onClick={() => {
+            setPhotoUrl(null);
+            setStatusMsg(null);
+          }}
+          className="w-10 h-10 rounded-full bg-gray-800 border border-gray-600 flex items-center justify-center text-white text-[10px] active:scale-90 transition"
+          title="Limpiar vista"
+        >
           <RefreshCw size={16} />
-        </div>
+        </button>
       </div>
     </div>
   );
