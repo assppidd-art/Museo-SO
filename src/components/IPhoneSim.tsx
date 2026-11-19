@@ -194,6 +194,7 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   );
 }
 
+// ✅ FIX #1: eliminadas las 2 entradas vacías de 'calculator' (código muerto)
 const DEFAULT_APPS: AppIcon[] = [
   { id: 'phone', label: 'Teléfono', icon: '📞' },
   { id: 'mail', label: 'Correo', icon: '✉️' },
@@ -209,8 +210,6 @@ const DEFAULT_APPS: AppIcon[] = [
   { id: 'settings', label: 'Ajustes', icon: '⚙️' },
   { id: 'music', label: 'Música', icon: '🎵' },
   { id: 'appstore', label: 'App Store', icon: '🛍️' },
-  { id: 'calculator', label: '', icon: null },
-  { id: 'calculator', label: '', icon: null },
 ];
 
 function HomeScreen({
@@ -560,7 +559,6 @@ function PhoneApp() {
   
   const ringAudioRef = useRef<HTMLAudioElement | null>(null);
   const ringIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const ringTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const startRing = () => {
     try {
@@ -569,17 +567,11 @@ function PhoneApp() {
       audio.volume = 0.2;
       ringAudioRef.current = audio;
 
+      // ✅ FIX #3: eliminado el setTimeout de 500ms que hacía sonar doble el timbre
       const playRing = () => {
-        if (ringAudioRef.current) {
-          ringAudioRef.current.currentTime = 0;
-          ringAudioRef.current.play().catch(() => {});
-          ringTimeoutRef.current = setTimeout(() => {
-            if (ringAudioRef.current) {
-              ringAudioRef.current.currentTime = 0;
-              ringAudioRef.current.play().catch(() => {});
-            }
-          }, 500);
-        }
+        if (!ringAudioRef.current) return;
+        ringAudioRef.current.currentTime = 0;
+        ringAudioRef.current.play().catch(() => {});
       };
 
       playRing();
@@ -591,10 +583,6 @@ function PhoneApp() {
     if (ringIntervalRef.current) {
       clearInterval(ringIntervalRef.current);
       ringIntervalRef.current = null;
-    }
-    if (ringTimeoutRef.current) {
-      clearTimeout(ringTimeoutRef.current);
-      ringTimeoutRef.current = null;
     }
     if (ringAudioRef.current) {
       ringAudioRef.current.pause();
@@ -1139,13 +1127,20 @@ function MusicApp() {
     { title: 'Obsessica', artist: 'Malcolm Todd', file: '/xp-musica4.mpeg', duration: 210 },
   ];
 
+  // ✅ FIX #2: separado en 2 efectos — carga la pista al cambiar track
   useEffect(() => {
     if (audioRef.current) audioRef.current.pause();
     audioRef.current = new Audio(tracks[track].file);
     audioRef.current.loop = true;
-    if (playing) audioRef.current.play().catch((e) => console.log('Audio bloqueado', e));
     return () => { audioRef.current?.pause(); };
   }, [track]);
+
+  // ✅ FIX #2: efecto separado para reaccionar a 'playing' (pausar/reanudar correctamente)
+  useEffect(() => {
+    if (!audioRef.current) return;
+    if (playing) audioRef.current.play().catch((e) => console.log('Audio bloqueado', e));
+    else audioRef.current.pause();
+  }, [playing]);
 
   const togglePlay = () => {
     if (!audioRef.current) return;
