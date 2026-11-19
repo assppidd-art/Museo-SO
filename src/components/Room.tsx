@@ -10,6 +10,7 @@ import GenAIChat from '@/components/GenAIChat';
 import ProcesosSim from '@/components/ProcesosSim';
 import TourGuiado from '@/components/TourGuiado';
 import type { Room as RoomType } from '@/museumData';
+import RotateDeviceOverlay from '@/components/RotateDeviceOverlay';
 
 function hexToRgba(hex: string, a: number) {
   const h = hex.replace('#', '');
